@@ -44,6 +44,10 @@
     .lang { margin-left:auto; }
     .lang select { padding:5px 8px; border-radius:6px; border:1px solid var(--border); background:var(--bg); color:var(--text); font-size:.85rem; }
     .hint { font-size:.78rem; color:var(--muted); margin-top:8px; }
+    .legal-links { display:flex; flex-wrap:wrap; gap:6px; justify-content:center;
+                   font-size:.78rem; color:var(--muted); margin-top:6px; }
+    .legal-links a { color:var(--muted); text-decoration:underline; }
+    .legal-links a:hover { color:var(--accent); }
     .oauth-sep { display:flex; align-items:center; gap:10px; color:var(--muted); font-size:.82rem; margin:18px 0 10px; }
     .oauth-sep::before, .oauth-sep::after { content:''; flex:1; height:1px; background:var(--border); }
     .oauth-btn { width:100%; margin-top:8px; padding:11px; border-radius:8px; border:1px solid var(--border);
@@ -75,6 +79,11 @@
       <button type="button" class="oauth-btn" data-prov="github" data-i18n="signin.oauthGithub">Continue with GitHub</button>
       <div class="msg" id="msg"></div>
       <div class="hint" id="terms" data-i18n="signup.termsHint">By signing up you agree to receive a verification email. We hate spam too.</div>
+      <!-- 法律链接：Creem KYC 与用户信任都需要在注册入口可见条款/隐私/退款。
+           文案复用 footer.* 既有键，不新增 i18n 条目（8 语已全覆盖）。 -->
+      <div class="legal-links">
+        <a href="/terms" data-i18n="footer.terms">Terms</a><span aria-hidden="true">·</span><a href="/privacy" data-i18n="footer.privacy">Privacy</a><span aria-hidden="true">·</span><a href="/refund" data-i18n="footer.refund">Refund</a>
+      </div>
     </form>
     <div class="alt" id="alt"></div>
   </div>
