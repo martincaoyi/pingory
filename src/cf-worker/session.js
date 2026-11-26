@@ -5,7 +5,7 @@
 //     用户从 Fly 版切到 Worker 版登录态不丢；
 //   · 读 connect.sid cookie → 查 session 表 → 提供 session.userId / save() / destroy()
 //     同款语义（save 落库后才回包，与 server.js 注册/登录的显式 save 行为对齐）；
-//   · cookie：httpOnly、sameSite=Lax、secure（PADDLE_ENVIRONMENT=live 或 NODE_ENV=production）、
+//   · cookie：httpOnly、sameSite=Lax、secure（托管恒 true，见 cookieSecure()）、
 //     7 天有效期，名字与 express-session 默认一致（connect.sid）。
 //
 // 与 express-session 的兼容细节：
@@ -111,7 +111,13 @@ export function sessionMiddleware() {
         destroyed = true;
         data = {};
         currentSid = null;
-        setCookie(c, COOKIE_NAME, '', { path: '/', httpOnly: true, sameSite: 'Lax', maxAge: 0 });
+        setCookie(c, COOKIE_NAME, '', {
+          path: '/',
+          httpOnly: true,
+          sameSite: 'Lax',
+          secure: cookieSecure(),
+          maxAge: 0,
+        });
       },
     };
 
