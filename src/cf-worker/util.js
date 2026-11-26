@@ -54,6 +54,28 @@ export const E = {
 /** 构造 i18n 错误响应 { error: code, ep: params } */
 export function apiErr(code, params) { return { error: code, ep: params || {} }; }
 
+/**
+ * 把一个已有的 Response 复制成「响应头可变」的新 Response。
+ *
+ * 🔴 2026-11-26 线上实证（P2 回归）：Workers Assets 绑定返回的 Response，其 headers 在本运行时
+ * 是 **immutable** 的。安全头中间件在 next() 之后对它 `headers.set()` 会抛 TypeError
+ * （Can't modify immutable headers）→ 被 app.onError 捕获成 500 JSON。
+ * 线上症状：/privacy.html 从 200 直接变 500 `{"error":"server_error"}`，且响应上一个安全头都没有。
+ * 因此凡是「body 不变、只透传静态资源」的路径，**一律经本函数复制后再往外套头**，
+ * 不要把 ASSETS 的 Response 原样 return 出去。
+ */
+export function copyRes(res) {
+  // 204/304 不得带 body（Response 构造器会抛 "Response with null body status cannot have body"）
+  const body = (res.status === 204 || res.status === 304) ? null : res.body;
+  return new Response(body, { status: res.status, statusText: res.statusText, headers: res.headers });
+}
+
+/** 取 public/ 下的静态资源并复制成可变头 Response（见 copyRes 注释） */
+export async function assetCopy(c, pathLike) {
+  const url = pathLike instanceof URL ? pathLike : new URL(String(pathLike), c.req.url);
+  return copyRes(await c.env.ASSETS.fetch(url));
+}
+
 // ===== 客户端 IP（与 server.js clientIp 同优先级；Worker 由 Cloudflare 强制写入 CF-Connecting-IP）=====
 export function clientIp(c) {
   const cf = c.req.header('cf-connecting-ip');

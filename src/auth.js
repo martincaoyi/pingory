@@ -186,6 +186,18 @@ export async function getUserByEmail(email) {
   return rows[0] ? rowToUser(rows[0]) : null;
 }
 
+// 按收款方订阅 id 查（2026-11-26 补）。
+// 用途：少数事件（如 dispute.created）的 payload 既没有我方 metadata.userId、也没有
+// customer.email，此时按邮箱/用户 id 都找不到人 ⇒ 拒付收不回权限。用订阅 id 回查是
+// 唯一的兜底键（该列由 webhook 的 grant() 在首次开通时写入）。
+export async function getUserBySubscriptionId(subId) {
+  const id = String(subId || '').trim();
+  if (!id) return null;
+  const pool = await getPool();
+  const { rows } = await pool.query('SELECT * FROM users WHERE paddle_subscription_id = $1 LIMIT 1', [id]);
+  return rows[0] ? rowToUser(rows[0]) : null;
+}
+
 // ===== 账户级告警渠道凭据（P0-5 Plan A）=====
 // 单独存取，不并入 rowToUser，避免凭据泄漏进 /api/me、管理后台用户列表等响应。
 export async function getAlertChannels(userId) {

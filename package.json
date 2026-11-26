@@ -21,7 +21,8 @@
   "scripts": {
     "start": "node server.js",
     "dev": "node --watch server.js",
-    "gate": "node tools/dev_gate.js"
+    "gate": "node tools/dev_gate.js",
+    "check:billing": "node tools/check-billing-ledger.cjs"
   },
   "dependencies": {
     "@paddle/paddle-node-sdk": "^3.10.0",

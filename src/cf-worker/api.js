@@ -8,7 +8,7 @@ import { getPool } from '../db.js';
 import { createMonitor, listMonitors, getMonitor, deleteMonitor, saveMonitor, insertMonitorWithinLimit, recordHeartbeat, getHistory, getStats, getStatusIncidents, getStatusPage, getStatusPageByHost, getStatusPageAuth, getStatusPageOwnerId, listTeamMonitors, toPublicPage } from '../monitors.js';
 import { generateMonthlyReport, sendTestAlert } from '../alerts.js';
 import { recordUserEvent, listUserEvents, getUserEventSummary, getUserActivityRanking, getDormantUsers } from '../events.js';
-import { registerUser, loginUser, getUserById, getUserByEmail, updatePlan, updateStatusPage, createEmailVerification, verifyEmailToken, setRole, addSubscriber, listSubscribers, removeSubscriber, createMaintenanceWindow, listMaintenanceWindows, deleteMaintenanceWindow, ensureApiKey, regenerateApiKey, getUserByApiKey, createTeam, inviteTeamMember, listPendingInvites, acceptTeamInvite, declineTeamInvite, getTeamName, listTeam, leaveTeam, verifyPagePassword, recordReferralConversion, createOAuthUser, recordBillingEvent, changePassword, setPassword, updateProfileName, requestEmailChange, confirmEmailChange, requestPasswordReset, resetPassword, getAlertChannels, saveAlertChannels } from '../auth.js';
+import { registerUser, loginUser, getUserById, getUserByEmail, getUserBySubscriptionId, updatePlan, updateStatusPage, createEmailVerification, verifyEmailToken, setRole, addSubscriber, listSubscribers, removeSubscriber, createMaintenanceWindow, listMaintenanceWindows, deleteMaintenanceWindow, ensureApiKey, regenerateApiKey, getUserByApiKey, createTeam, inviteTeamMember, listPendingInvites, acceptTeamInvite, declineTeamInvite, getTeamName, listTeam, leaveTeam, verifyPagePassword, recordReferralConversion, createOAuthUser, recordBillingEvent, changePassword, setPassword, updateProfileName, requestEmailChange, confirmEmailChange, requestPasswordReset, resetPassword, getAlertChannels, saveAlertChannels } from '../auth.js';
 import { sendVerificationEmail, sendFeedbackNotification, sendPasswordResetEmail, sendChangeEmailVerification, sendWaitlistConfirmEmail, sendWaitlistAnnounce, sendTeamInviteEmail } from '../email.js';
 import { PLAN_LIMITS, planHasType, planHasChannel, planHasStatusPage, planHasStats, planFeatures, planMinInterval, TYPE_LABELS, CHANNEL_LABELS, EMAIL_VERIFY_MONITOR_CAP, HOSTED_UNAVAILABLE_TYPES } from '../plans.js';
 import { E, apiErr, reqShim, makeRateLimiter, normalizeTarget, normalizeChannelCfg, parseImportMonitors, statusPageToken, statusPageUnlocked, dailySpark, requireAdmin, requireApiKey } from './util.js';
@@ -384,8 +384,21 @@ export function registerApiRoutes(app) {
       const plan = (meta.plan === 'starter' || meta.plan === 'pro') ? meta.plan
         : productPlanFromEnv(cfg, obj.product?.id || obj.product_id);
       const cycle = meta.cycle === 'yearly' ? 'yearly' : 'monthly';
-      const subId = obj.id;
+      // dispute.created 之类的对象可能不是订阅形态，也没有 metadata / customer.email。
+      // 三种形态都试一遍取订阅引用，供下面的兜底回查用。
+      const subId = obj.id
+        || obj.subscription_id
+        || (obj.subscription && obj.subscription.id)
+        || (obj.checkout && obj.checkout.subscription)
+        || null;
       const custId = obj.customer ? obj.customer.id : null;
+      // 2026-11-26 兜底：前面两条都找不到人时，用订阅 id 回查（grant() 开通时写的列）。
+      // 没有这一步，拒付事件可能「找不到用户 → revoke 直接 return → 权限收不回」。
+      if (!u && subId) {
+        try { u = await getUserBySubscriptionId(subId); }
+        catch (e) { console.error('[creem webhook] 订阅 id 回查失败:', e && e.message); }
+      }
+      if (!u) console.warn('[creem webhook] 未匹配到用户（metadata/customer.email/订阅 id 均无）:', eventType, subId);
       // 🔴 计费修正（2026-11-26）：Creem 的 subscription 对象**没有 amount 字段**
       // （docs.creem.io/code/webhooks：subscription.active 整份 payload 无金额；
       // 金额只出现在 subscription.paid 的 object.last_transaction 里）。
@@ -400,10 +413,15 @@ export function registerApiRoutes(app) {
       // 真实金额全部吞掉（续费永远只记第一笔）。
       const evtId = event.id || (subId ? subId + ':' + eventType : null);
 
+      // 写库失败必须让上游重投（2026-11-26 统一失败语义）。
+      // 旧实现把 updatePlan 异常吞成日志、照常返回 200 ⇒ Creem 认为投递成功、不再重试，
+      // 结果「套餐没升、钱已扣、账本没记」。幂等键已改成 event.id，重投是安全的。
+      let writeFailed = false;
+
       const grant = async (doCommission) => {
         if (!u || !plan) return;
         try { await updatePlan(u.id, plan, { customerId: custId, subscriptionId: subId }); }
-        catch (e) { console.error('[creem webhook] updatePlan 失败:', e.message); }
+        catch (e) { console.error('[creem webhook] updatePlan 失败:', e.message); writeFailed = true; }
         recordUserEvent({ userId: u.id, eventType: 'plan_upgrade', metadata: { provider: 'creem', plan, cycle }, req: null });
         console.log('[creem webhook] 用户', u.email, '升级到', plan);
         try {
@@ -420,7 +438,7 @@ export function registerApiRoutes(app) {
       const revoke = async () => {
         if (!u) return;
         try { await updatePlan(u.id, 'free', { customerId: custId, subscriptionId: null }); }
-        catch (e) { console.error('[creem webhook] updatePlan 失败:', e.message); }
+        catch (e) { console.error('[creem webhook] updatePlan 失败:', e.message); writeFailed = true; }
         recordUserEvent({ userId: u.id, eventType: 'plan_downgrade', metadata: { provider: 'creem', plan: 'free' }, req: null });
         console.log('[creem webhook] 用户', u.email, '降回 free');
         try {
@@ -458,8 +476,16 @@ export function registerApiRoutes(app) {
           break;
         default: break;
       }
+      if (writeFailed) {
+        // 返回 503（不是 200）让 Creem 重投：幂等键=event.id，重投不会重复记账/重复发提成。
+        console.error('[creem webhook] 状态写入失败，返回 503 请求重投:', eventType, evtId);
+        return c.json({ error: 'write_failed', ep: {} }, 503);
+      }
     } catch (err) {
-      console.error('[creem webhook] 处理异常（已返回 200，不触发上游重试）:', err && err.message, err && err.stack);
+      // 验签已通过 ⇒ 这是「投递内容我方处理不了」，返回 503 让上游重试而不是静默吞掉。
+      // 若是永久性 bug，重试会耗尽后停下（与旧的 200 相比，至少不会「看起来成功」）。
+      console.error('[creem webhook] 处理异常，返回 503 请求重投:', err && err.message, err && err.stack);
+      return c.json({ error: 'server_error', ep: {} }, 503);
     }
     return c.text('ok', 200);
   });

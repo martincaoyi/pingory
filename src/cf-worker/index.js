@@ -23,7 +23,7 @@
 import { Hono } from 'hono';
 import { setupDb } from './env.js';
 import { sessionMiddleware, sessionCookiePresent } from './session.js';
-import { jsonBodyParser } from './util.js';
+import { jsonBodyParser, assetCopy } from './util.js';
 import { registerApiRoutes } from './api.js';
 import { registerPageRoutes } from './pages.js';
 import { registerPublicAiRoutes } from './public-ai.js';
@@ -51,9 +51,16 @@ const BASE_HEADERS = {
 };
 app.use('*', async (c, next) => {
   await next();
-  const h = c.res && c.res.headers;
-  if (!h) return;
-  for (const [k, v] of Object.entries(BASE_HEADERS)) if (!h.has(k)) h.set(k, v);
+  try {
+    const h = c.res && c.res.headers;
+    if (!h) return;
+    for (const [k, v] of Object.entries(BASE_HEADERS)) if (!h.has(k)) h.set(k, v);
+  } catch (e) {
+    // 🔴 这里的 catch 不是「容错装饰」，是必须的：ASSETS 绑定返回的 Response 头在运行时是
+    // immutable，h.set() 会抛 TypeError。若不接住，整页变 500（/privacy.html 就是这么坏的）。
+    // 接住后最坏情况是「这一个响应少几个安全头」，而不是「页面打不开」。
+    console.error('[headers] 安全头写入失败（响应头不可变？）:', e && e.message);
+  }
 });
 
 // 动态页面路由（先于 API/静态，与 server.js 中段路由次序一致）
@@ -66,7 +73,9 @@ registerPageRoutes(app);
 // /api/admin/* 服务端鉴权。因此这是「不给匿名者 200」，不是完整的授权层。
 app.get('/admin.html', (c) => {
   if (!sessionCookiePresent(c)) return c.redirect('/signin', 302);
-  return c.env.ASSETS.fetch(c.req.raw);
+  // 必须复制成可变头响应：ASSETS 原始响应的 headers immutable，套安全头会抛错 →
+  // 已登录管理员反而打不开后台壳（与 /privacy.html 500 同一个坑）。
+  return assetCopy(c, '/admin.html');
 });
 
 // 公开 AI Readability 检查端点（D43）。必须早于 registerApiRoutes：
@@ -103,9 +112,11 @@ async function serveNotFound(c) {
 }
 app.notFound(serveNotFound);
 
-// 静态资源兜底（对应 express.static('public')）——必须注册在所有动态路由之后
+// 静态资源兜底（对应 express.static('public')）——必须注册在所有动态路由之后。
+// 2026-11-26：改为「按路径取资源 + 复制成可变头 Response」，不再原样 return ASSETS 响应
+// （原写法使 /privacy.html 被安全头中间件 set 时抛错变 500，见 util.js copyRes 注释）。
 app.all('*', async (c) => {
-  const res = await c.env.ASSETS.fetch(c.req.raw);
+  const res = await assetCopy(c, new URL(c.req.url).pathname);
   return res.status === 404 ? serveNotFound(c) : res;
 });
 

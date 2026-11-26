@@ -12,7 +12,7 @@ import { initAlerts, generateMonthlyReport, sendTestAlert } from './src/alerts.j
 import { initDb, startKeepAlive, getPool, pool } from './src/db.js';
 import { startRetention } from './src/retention.js';
 import { recordUserEvent, listUserEvents, getUserEventSummary, getUserActivityRanking, getDormantUsers, parseJSON } from './src/events.js';
-import { registerUser, loginUser, getUserById, getUserByEmail, updatePlan, updateStatusPage, createEmailVerification, verifyEmailToken, seedAdmin, setRole, addSubscriber, listSubscribers, removeSubscriber, createMaintenanceWindow, listMaintenanceWindows, deleteMaintenanceWindow, ensureApiKey, regenerateApiKey, getUserByApiKey, createTeam, inviteTeamMember, listPendingInvites, acceptTeamInvite, declineTeamInvite, getTeamName, listTeam, leaveTeam, verifyPagePassword, recordReferralConversion, createOAuthUser, recordBillingEvent, changePassword, setPassword, updateProfileName, requestEmailChange, confirmEmailChange, requestPasswordReset, resetPassword, getAlertChannels, saveAlertChannels } from './src/auth.js';
+import { registerUser, loginUser, getUserById, getUserByEmail, getUserBySubscriptionId, updatePlan, updateStatusPage, createEmailVerification, verifyEmailToken, seedAdmin, setRole, addSubscriber, listSubscribers, removeSubscriber, createMaintenanceWindow, listMaintenanceWindows, deleteMaintenanceWindow, ensureApiKey, regenerateApiKey, getUserByApiKey, createTeam, inviteTeamMember, listPendingInvites, acceptTeamInvite, declineTeamInvite, getTeamName, listTeam, leaveTeam, verifyPagePassword, recordReferralConversion, createOAuthUser, recordBillingEvent, changePassword, setPassword, updateProfileName, requestEmailChange, confirmEmailChange, requestPasswordReset, resetPassword, getAlertChannels, saveAlertChannels } from './src/auth.js';
 import { sendVerificationEmail, sendFeedbackNotification, sendPasswordResetEmail, sendChangeEmailVerification, sendWaitlistConfirmEmail, sendWaitlistAnnounce, sendTeamInviteEmail } from './src/email.js';
 import { PLAN_LIMITS, planHasType, planHasChannel, planHasStatusPage, planHasStats, planFeatures, planMinInterval, TYPE_LABELS, CHANNEL_LABELS, EMAIL_VERIFY_MONITOR_CAP } from './src/plans.js';
 import { checkAiVisibility } from './src/ai-visibility.js';
@@ -653,7 +653,9 @@ app.post('/api/creem/webhook', express.raw({ type: '*/*' }), async (req, res) =>
     console.error('[creem webhook] 验签失败', { received: String(signature || '').slice(0, 24), computed: computed.slice(0, 24), ct: req.headers['content-type'], bodyLen: rawBody.length, hasSecret: !!secret });
     return res.status(400).send('invalid signature');
   }
-  // ② 验签通过后：内部处理异常只记日志、仍返回 200（避免「DB 抖动 → 400 → 上游反复重试直至耗尽」）
+  // ② 验签通过后：处理失败返回 5xx 让 Creem 重投；幂等键=event.id，重投不会重复记账。
+  //    （旧注释写「仍返回 200」，与实现不符，2026-11-26 修正。验签失败之外的 4xx/5xx 语义：
+  //     5xx=可重试的瞬时故障，400 只留给验签失败。）
   try {
     const event = JSON.parse(rawBody);
     const eventType = event.event_type || event.eventType; // Creem 实测为 camelCase eventType
@@ -667,7 +669,18 @@ app.post('/api/creem/webhook', express.raw({ type: '*/*' }), async (req, res) =>
     const plan = (meta.plan === 'starter' || meta.plan === 'pro') ? meta.plan
       : productPlanFromEnv(obj.product?.id || obj.product_id); // 兜底：metadata 丢失时从 product_id 反查
     const cycle = meta.cycle === 'yearly' ? 'yearly' : 'monthly';
-    const subId = obj.id;
+    // 与 Worker 同构：dispute 等对象可能不是订阅形态，三种形态都试
+    const subId = obj.id
+      || obj.subscription_id
+      || (obj.subscription && obj.subscription.id)
+      || (obj.checkout && obj.checkout.subscription)
+      || null;
+    // 兜底回查：payload 里既无 userId 也无邮箱时，用订阅 id 找用户（否则拒付收不回权限）
+    if (!u && subId) {
+      try { u = await getUserBySubscriptionId(subId); }
+      catch (e) { console.error('[creem webhook] 订阅 id 回查失败:', e && e.message); }
+    }
+    if (!u) console.warn('[creem webhook] 未匹配到用户（metadata/customer.email/订阅 id 均无）:', eventType, subId);
     const custId = obj.customer ? obj.customer.id : null;
     // 🔴 计费修正（2026-11-26，与 cf-worker/api.js 同步）：Creem 的 subscription 对象没有
     // amount 字段，金额只在 subscription.paid 的 object.last_transaction 里。

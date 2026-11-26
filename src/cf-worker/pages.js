@@ -15,6 +15,7 @@
 // （Express 版按 mtime 失效；Workers 无 mtime，部署新版本即新 isolate，缓存随之失效）。
 
 import { getStatusPageByHost } from '../monitors.js';
+import { copyRes, assetCopy } from './util.js';
 
 const CMP_LANGS = new Set(['zh', 'es', 'pt', 'de', 'fr', 'ja', 'ko']);
 const CMP_PAGES = {
@@ -68,11 +69,8 @@ const CONTENT_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https
 // 静态内容页直出：不渲染、不解析模板，只转发 ASSETS 的 body 并覆盖响应头。
 function serveContentAsset(c, assetPath) {
   return c.env.ASSETS.fetch(new URL(assetPath, c.req.url)).then((res) => {
-    const out = new Response(res.body, {
-      status: res.status,
-      statusText: res.statusText,
-      headers: res.headers,
-    });
+    // copyRes：ASSETS 响应的头是 immutable，必须复制后才能 set（见 util.js 注释）
+    const out = copyRes(res);
     out.headers.set('Cache-Control', CONTENT_CACHE);
     out.headers.set('Content-Security-Policy', CONTENT_CSP);
     out.headers.set('X-Content-Type-Options', 'nosniff');
@@ -177,7 +175,7 @@ export function registerPageRoutes(app) {
     const host = hostnameSafe(c);
     try {
       const page = await getStatusPageByHost(host);
-      if (page) return c.env.ASSETS.fetch(new URL('/status.html', c.req.url));
+      if (page) return assetCopy(c, '/status.html');
     } catch { /* 忽略，走默认首页 */ }
     // html_handling:"none" 下 ASSETS 不再做 "/"→index.html 解析，必须显式取文件（Worker 模式专属路径，
     // Fly 的 express.static 自带 index 解析不受影响）
@@ -210,7 +208,7 @@ export function registerPageRoutes(app) {
   // 注意：只拦「直接访问 /status.html」；slug 页内部是 env.ASSETS.fetch 直取模板，不经过本路由。
   app.get('/status.html', async (c) => {
     const res = await c.env.ASSETS.fetch(new URL('/status.html', c.req.url));
-    if (!res.ok) return res;
+    if (!res.ok) return copyRes(res);   // 原样 return 会被安全头中间件 set 时抛错（头 immutable）
     const html = (await res.text()).replace('<!--STATUS_HEAD-->', '<meta name="robots" content="noindex, follow">');
     return new Response(html, { status: 200, headers: res.headers });
   });
@@ -221,7 +219,7 @@ export function registerPageRoutes(app) {
   app.get('/status/:slug', async (c) => {
     const slug = String(c.req.param('slug') || '').trim();
     const res = await c.env.ASSETS.fetch(new URL('/status.html', c.req.url));
-    if (!res.ok || !/^[A-Za-z0-9_-]{1,64}$/.test(slug)) return res;
+    if (!res.ok || !/^[A-Za-z0-9_-]{1,64}$/.test(slug)) return copyRes(res);
     const canonical = 'https://pingory.com/status/' + slug;
     const html = (await res.text()).replace(
       '<!--STATUS_HEAD-->',
@@ -266,6 +264,11 @@ export function registerPageRoutes(app) {
   for (const [path, asset] of Object.entries(FLAT_PAGES)) {
     app.get(path, (c) => serveContentAsset(c, asset));
     app.get(path + '/', (c) => c.redirect(path, 301));
+    // 2026-11-26（GrokBot 第三轮）：.html 双胞胎此前不进 Worker，由静态层直出 ⇒
+    // 全站唯一一类「一个安全头都没有」的页面。这里把 .html 也接管，给同一套
+    // 内容页 CSP / 缓存 / nosniff，同时保持 200 不 301（全站决策：canonical 收口）。
+    // 配套：wrangler.jsonc 的 run_worker_first 必须列出这些 .html 路径，否则报文进不来。
+    app.get(asset, (c) => serveContentAsset(c, asset));
   }
 
   // P1-5：/index.html 与 / 是同一份内容，规范地址只能是其中一个。站内无指向
