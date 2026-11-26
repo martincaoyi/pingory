@@ -177,7 +177,7 @@ pm2 delete uptime-monitor        # 停止并删除
 
 1. 登录 Creem → **Developers → Webhooks** → 新建 webhook
 2. URL 填 `https://yourdomain.com/api/creem/webhook`
-3. 订阅事件（代码实际处理这几个，`server.js:544-557`）：`subscription.active` / `subscription.trialing` / `subscription.paid`（这三类 → 升档）、`subscription.canceled` / `subscription.expired` / `subscription.paused`（→ 降回 free）、`refund.created`（仅记账）。**未列出的事件会被安全忽略**，可全选也可只勾这几项。
+3. 订阅事件（代码实际处理这几个，`src/cf-worker/api.js` 与 `server.js` 同构）：`subscription.active` / `subscription.trialing` / `subscription.paid`（→ 升档；金额只存在于 `paid` 的 `last_transaction.amount`）、`subscription.canceled` / `subscription.expired` / `subscription.paused` / `subscription.unpaid`（→ 降回 free）、`dispute.created`（拒付 → 收回权限 + 记账）、`refund.created`（仅记账）、`subscription.past_due`（扣款失败宽限期，**不降级**只留痕）。**未列出的事件会被安全忽略**，可全选也可只勾这几项。⚠️ Creem **没有** `payment.failed` 事件，别按这个名字配。
 4. 复制 **Webhook secret**（`whsec_` 开头）填入 `.env` 的 `CREEM_WEBHOOK_SECRET`
 5. 在控制台发一次测试事件，确认线上返回 200
 

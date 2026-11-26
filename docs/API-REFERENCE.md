@@ -4,7 +4,7 @@
 >
 > **迁移期说明（2026-10-02，ADR-0001）**：`src/cf-worker/*`（Hono Worker 入口）正在把本文档描述的全部端点逐条迁移为 Cloudflare Worker 形态。迁移期间：① 端点路径 / 方法 / 请求响应形状 / 错误码与本文档**完全一致**，不新增不删除端点；② 每端点的迁移对账（源 server.js 行号 / 状态 / 验证方式）见 `src/cf-worker/PORT-CHECKLIST.md`；③ Worker 专属差异仅限实现层（自研 DB-backed 会话中间件、邮件走 Resend HTTP、cron 每 tick 限量、db.js Worker 池 `maxUses:1` 防死连接复用、monitors.js 顶层 crypto 惰性化、DB 超时经 `PG_*_TIMEOUT_MS` vars 放宽容忍 Hyperdrive 冷启动、jsonBodyParser 显式挂载、cookie 经 `hono/cookie` setCookie、Worker 侧 `SMTP_FROM` 须为无外层引号的 `Name <email>` 格式否则 Resend 422），不影响本契约；④ **2026-10-02 已部署上线并金丝雀验证通过**：`pingory.com/*` 已切至 Worker（`pingory.u-martin-cao.workers.dev` 为直连预览），Fly 版同日转为热备直至停机。
 >
-> **版本**：v3.2（2026-11-26 P1-5/P1-9 页面路由：法律页与认证页补无扩展名路由 `/privacy` `/terms` `/refund` `/signin` `/signup` `/reset-password`（此前 404），`/index.html`→`/`、`/pricing`→`/#plans`、`/docs`→GitHub README 均 301，`/status/<slug>` 注入 per-slug canonical，未知路径改由 `public/404.html` 承接（`/api/*` 仍返 JSON）；**API 端点零增删**——详见 §8.3）——v3.1（2026-11-26 P0-1 收款兜底收口：`GET /api/paddle-config` 托管侧改 fail-closed——`PAYMENT_PROVIDER=creem` 或 `PADDLE_ENVIRONMENT≠live` 时返回 `{available:false,provider,environment}` 且**不下发任何 clientToken/priceId**（此前无条件下发 sandbox `test_` token，前端 `openPaddleCheckout` 还会二次拉取绕过 live 闸）；同步 Worker CSP 移除 `sandbox-cdn.paddle.com` 与 `test-api.creem.io`；Worker 会话 Cookie 恒 `Secure`。**端点无增删、错误码数量不变、8 语字典零改动**——v3.0（2026-10-24 D43 公开 AI Readability 检查：新增 `GET /api/public/ai-check`（公开信封 `{ok,error:{code}}`，落库限流 10 次/10 分钟/IP + 3000 次/天全局，5 分钟 Cache API 缓存）、错误码 40→43、`SCHEMA_VERSION` 2→3 新增 `ai_check_rate` 表、新增免费页 `/llms-txt-checker`（`.html` 301 到规范路径）——v2.9（2026-10-13 webhook 鲁棒性：`POST /api/creem/webhook` 响应语义收紧——**400 仅限验签失败**，验签通过后即使内部处理异常也返回 `200 ok`（此前内部异常同样返 400，会让 Creem 重试 5 次耗尽后**永久丢弃该事件**；触发场景＝DB 抖动导致 `updatePlan` 抛错）。同步改动：`server.js` 与 `src/cf-worker/api.js` 双路径同构；`grant()/revoke()` 内 `updatePlan` 加 try/catch，防单点失败中断后续记账步骤。**端点无增删、错误码数量不变**——v2.8（2026-10-13 迁移收尾：`/health` 新增 `payment{provider,creem_ready}` 回归守卫字段——背景：Fly→Cloudflare 迁移漏搬 Creem 密钥致主通道静默失效两周无人察觉；**端点无增删**——v2.7：2026-10-05 `/health` 新增 `last_check_at`——v2.6：2026-09-29 出海获客前置：新增邮件订阅列表 waitlist 4 端点 + 2 错误码 + 8 语 wl.* 字典键——v2.5：2026-09-23 P1/P2 稳定性：探针改增量取数 + 总并发上限、启动期 DDL 改版本化迁移、数据保留清理、对比页渲染缓存；**端点无增删、错误码仍 37 个、8 语字典零改动**——v2.4 为 P0-2「全局异常兜底与 5xx 语义」；v2.3：2026-09-16 P1-11：未匹配 `/api/*` 统一 JSON 兜底，错误码 36→37；v2.2：安全响应头加固 P1-10；v2.1 更正：删除从未实现的 `GET /api/monitors/:id`，此前 v2.0 新增 SEO 对比页路由 `/compare/uptimerobot` 与 7 语路径）
+> **版本**：v3.3（2026-11-26 P2：**Creem 计费修正**——金额改取 `object.last_transaction.amount`（订阅对象没有 `amount` 字段，旧实现恒 0 ⇒ 账本金额全 0、推荐提成永不发放）、幂等键改用 `event.id`（同一订阅的续费不再被 `ON CONFLICT` 合并）、新增 `dispute.created` 收回权限 + `subscription.unpaid` 降级、`subscription.past_due` 只留痕不降级；金额单位定案为分（live 产品实测 400/4000/600/6000）。配套：`/admin.html` 未登录 302 `/signin`、安全头改为响应后写入（首页首次真正获得 CSP）、内容页 CSP 放行 Cloudflare Insights、裸 `/status.html` 加 noindex、`/status/<slug>/` 301 归一、`/reset-password` 补 description/canonical/noindex、`pingory_sp` Cookie 补 Secure、`/health` 的 `region` 回落 CF 机房三字码。**端点无增删、错误码数量不变、8 语字典零改动**）——v3.2（2026-11-26 P1-5/P1-9 页面路由：法律页与认证页补无扩展名路由 `/privacy` `/terms` `/refund` `/signin` `/signup` `/reset-password`（此前 404），`/index.html`→`/`、`/pricing`→`/#plans`、`/docs`→GitHub README 均 301，`/status/<slug>` 注入 per-slug canonical，未知路径改由 `public/404.html` 承接（`/api/*` 仍返 JSON）；**API 端点零增删**——详见 §8.3）——v3.1（2026-11-26 P0-1 收款兜底收口：`GET /api/paddle-config` 托管侧改 fail-closed——`PAYMENT_PROVIDER=creem` 或 `PADDLE_ENVIRONMENT≠live` 时返回 `{available:false,provider,environment}` 且**不下发任何 clientToken/priceId**（此前无条件下发 sandbox `test_` token，前端 `openPaddleCheckout` 还会二次拉取绕过 live 闸）；同步 Worker CSP 移除 `sandbox-cdn.paddle.com` 与 `test-api.creem.io`；Worker 会话 Cookie 恒 `Secure`。**端点无增删、错误码数量不变、8 语字典零改动**——v3.0（2026-10-24 D43 公开 AI Readability 检查：新增 `GET /api/public/ai-check`（公开信封 `{ok,error:{code}}`，落库限流 10 次/10 分钟/IP + 3000 次/天全局，5 分钟 Cache API 缓存）、错误码 40→43、`SCHEMA_VERSION` 2→3 新增 `ai_check_rate` 表、新增免费页 `/llms-txt-checker`（`.html` 301 到规范路径）——v2.9（2026-10-13 webhook 鲁棒性：`POST /api/creem/webhook` 响应语义收紧——**400 仅限验签失败**，验签通过后即使内部处理异常也返回 `200 ok`（此前内部异常同样返 400，会让 Creem 重试 5 次耗尽后**永久丢弃该事件**；触发场景＝DB 抖动导致 `updatePlan` 抛错）。同步改动：`server.js` 与 `src/cf-worker/api.js` 双路径同构；`grant()/revoke()` 内 `updatePlan` 加 try/catch，防单点失败中断后续记账步骤。**端点无增删、错误码数量不变**——v2.8（2026-10-13 迁移收尾：`/health` 新增 `payment{provider,creem_ready}` 回归守卫字段——背景：Fly→Cloudflare 迁移漏搬 Creem 密钥致主通道静默失效两周无人察觉；**端点无增删**——v2.7：2026-10-05 `/health` 新增 `last_check_at`——v2.6：2026-09-29 出海获客前置：新增邮件订阅列表 waitlist 4 端点 + 2 错误码 + 8 语 wl.* 字典键——v2.5：2026-09-23 P1/P2 稳定性：探针改增量取数 + 总并发上限、启动期 DDL 改版本化迁移、数据保留清理、对比页渲染缓存；**端点无增删、错误码仍 37 个、8 语字典零改动**——v2.4 为 P0-2「全局异常兜底与 5xx 语义」；v2.3：2026-09-16 P1-11：未匹配 `/api/*` 统一 JSON 兜底，错误码 36→37；v2.2：安全响应头加固 P1-10；v2.1 更正：删除从未实现的 `GET /api/monitors/:id`，此前 v2.0 新增 SEO 对比页路由 `/compare/uptimerobot` 与 7 语路径）
 > **最后更新**：2026-11-26（P0-1：`GET /api/paddle-config` 托管侧 fail-closed，新增 `available` 字段；同批修复 Worker 会话 Cookie 恒 `Secure`。P1-5/P1-9：法律页/认证页无扩展名路由 + 统一 404，见 §8.3）
 > **关联代码**：`server.js`（路由，共 84 个端点）、`src/cf-worker/public-ai.js`（公开 AI Readability 检查端点，D43 新增，计入后 85 个端点）、`src/monitors.js`（检查引擎）、`src/alerts.js`（告警）、`src/plans.js`（套餐门禁 / 数量上限单一源）、`src/auth.js`（认证）、`src/email.js`（邮件）；多区域探针另有 `src/worker.js`（`GET /health`、`POST /probe`，独立服务不计入上表）；**Cloudflare 迁移新增 `src/cf-worker/index.js`（Worker 入口，ADR-0001）——迁移期 `/health` 与 `/api/*` 将由 Fly 版与 Worker 版并行提供，端点契约与本文档一致，全部端点迁移完成前 Worker 版仅做预览验证，不接生产流量**
 >
@@ -160,7 +160,9 @@ Cloudflare 强制写入 `CF-Connecting-IP`，无需配置。
 { "ok": true, "ts": 1700000000000, "region": "local", "payment": { "provider": "creem", "creem_ready": true }, "last_check_at": 1700000000000 }
 ```
 
-> `region` 取自环境变量 `PROBE_REGION_NAME`（未配置时为 `local`）。
+> `region`：自托管 / 多区域探针节点取 `PROBE_REGION_NAME`；托管 Worker 不会配置该变量，
+> v3.3 起回落到 Cloudflare 机房三字码（`c.req.raw.cf.colo`，如 `HKG`/`NRT`），两者都没有时才为 `local`。
+> 注意语义差异：探针节点写的是「这台机器负责哪个区域」，Worker 写的是「这次请求落在哪个机房」。
 > **v2.8（2026-10-13）**：新增 `payment` 字段（`provider` = 当前支付通道；`creem_ready` = Creem 关键凭证 API key + webhook secret 是否齐全，纯 env 读取零 DB 依赖）。回归守卫：Fly→Cloudflare 迁移曾漏搬 Creem 密钥，导致主通道静默失效（前端悄悄降级 Paddle、webhook 全被 400 拒收、`billing_events` 两周恒空无人察觉）——外部监控可对 `creem_ready:false` 或 `provider` 不符建 keyword 告警。
 > **v2.7（2026-10-05）**：新增 `last_check_at` 字段（UTC 毫秒时间戳，取自 `monitor_checks` 最近一次检查的 `ts`）。该字段用于发现「Web 层存活但检查引擎（cron）静默停摆」这类故障——守护监控可据 `now - last_check_at` 是否超过阈值（如 2h）告警。DB 查询异常时该字段缺省不返回，不影响 `ok` 与 Web 层存活判定。
 > **v1.6（2026-09-13）**：移除 `env` 字段——该字段原读 `PADDLE_ENVIRONMENT || 'sandbox'`，在 Creem 主收款、Paddle 降为 dormant 备用后具误导性；生产实际收款通道以 `PAYMENT_PROVIDER` 为准（管理后台「Env」列展示）。
@@ -694,16 +696,22 @@ Creem 订阅事件通知（双轨收款启用时）。`creem-signature` 头 = HM
 
 **Event 字段说明**
 - Creem 实测 payload 用 camelCase `eventType`（非 `event_type`）；服务端读取 `event.event_type || event.eventType` 双兼容，避免落入 `default` 不升级。
-- `object` 内含 `metadata`（checkout 时写入的 `userId/plan/cycle`）、`customer`、`amount`、`currency`。
+- `object` 内含 `metadata`（checkout 时写入的 `userId/plan/cycle`）、`customer`、`product`、`currency`。
+- 🔴 **金额字段（2026-11-26 修正）**：`subscription` 对象**没有** `amount`。金额只存在于 `subscription.paid` 的 `object.last_transaction.amount`（transaction 对象）；退款/拒付取 `object.amount` / `object.refund_amount`。服务端统一按 `last_transaction.amount ?? refund_amount ?? amount ?? 0` 提取。旧实现读 `obj.amount` ⇒ **恒 0**：账本金额全 0、推荐提成永不发放（`amount > 0` 永不成立）。依据：docs.creem.io/code/webhooks 的 `subscription.active` 示例整份无金额字段。
+- **金额单位 = 最小货币单位（分）**：我方 4 个 live 产品实测 `price` = 400 / 4000 / 600 / 6000（$4 / $40 / $6 / $60），与官方示例 `order.amount` 与 `product.price` 同值一致。写入 `billing_events.amount_cents` 无需换算。
+- **幂等键用 `event.id`**，不用订阅 id：同一订阅的 `active` / `paid` / 每次续费都是不同事件，用订阅 id 会被 `ON CONFLICT (provider, provider_event_id) DO NOTHING` 合并成一条（续费只记第一笔）。
 - **plan 兜底**：当 `metadata.plan` 缺失时，`productPlanFromEnv(obj.product.id || obj.product_id)` 从 4 个 `CREEM_*_PRODUCT` 环境变量反查 starter/pro，避免"付了钱但因 metadata 丢失而套餐不升级"的静默失败（2026-09-09 加固）。
 
 **Event 处理**
 | event（eventType） | action |
 |---|---|
-| `subscription.active` / `subscription.trialing` | 升级 plan + 发推荐提成（首次） |
-| `subscription.paid` | 续费：记账，不发提成 |
-| `subscription.canceled` / `subscription.expired` / `subscription.paused` | 降级为 free |
+| `subscription.active` / `subscription.trialing` | 同步 plan（**本事件不带金额**）；仅当本事件带金额时才发推荐提成 |
+| `subscription.paid` | 升档 + 记账（首次及每次续费）；带金额才发提成（推荐记录 pending→paid，天然幂等） |
+| `subscription.canceled` / `subscription.expired` / `subscription.paused` / `subscription.unpaid` | 降级为 free |
+| `subscription.past_due` | **不降级**，仅记 `payment_past_due` 用户事件（等 `paid` 或 `unpaid` 定论） |
+| `dispute.created` | 收回权限（降 free）+ 记 `dispute` 账本（拒付/chargeback，2026-11-26 新增） |
 | `refund.created` | 记退款事件 |
+| 其余 | 忽略 |
 
 **诊断**：验签失败时打印 `{ received, computed, ct, bodyLen, hasSecret }` 日志，用于区分「密钥不匹配 / content-type 边界 / body 为空」三类根因。
 
@@ -885,6 +893,9 @@ Creem 订阅事件通知（双轨收款启用时）。`creem-signature` 头 = HM
 | GET | `/pricing`、`/pricing/` | **301** → `/#plans`（方案区锚点，无独立定价页） |
 | GET | `/docs`、`/docs/` | **301** → `https://github.com/martincaoyi/pingory#readme`（自托管文档唯一来源） |
 | GET | `/status/<slug>` | 200，向 `status.html` 的 `<!--STATUS_HEAD-->` 注入该 slug 的 canonical 与 `og:url` |
+| GET | `/status/<slug>/` | **301** → `/status/<slug>`（v3.3；此前落到静态兜底变 404，与全站尾斜杠惯例不一致） |
+| GET | `/status.html` | 200，注入 `<meta name="robots" content="noindex, follow">`（v3.3；裸壳是模板，slug 页才可索引） |
+| GET | `/admin.html` | 未带合法签名会话 Cookie → **302** `/signin`（v3.3 门禁；只验签名不查库，数据仍由 `/api/admin/*` 鉴权） |
 | 任意 | 未匹配路径 | **404** + `public/404.html`；`/api/*` 仍返回 `{"error":"not_found"}` |
 
 ▸ **取舍（有意为之）**：`.html` 版本保留 200，不做 301。站内共 86 处内链仍指向 `.html`（signup 21、signin 19、refund 16、terms 15、privacy 15），全量改链的回归风险高于收益；改由各页 `<link rel="canonical">` 指认无扩展名版本，重复内容交给搜索引擎合并。

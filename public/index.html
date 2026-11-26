@@ -88,15 +88,16 @@
   <meta property="og:title" content="Pingory — Catch downtime before your users do." />
   <meta property="og:description" content="Free for 50 monitors. Upgrade for 1-minute checks, public status pages &amp; incident timelines. No vendor lock-in." />
   <meta property="og:url" content="https://pingory.com/" />
-  <meta property="og:image" content="https://pingory.com/icon-512.png" />
-  <meta property="og:image:width" content="512" />
-  <meta property="og:image:height" content="512" />
-  <meta property="og:image:alt" content="Pingory logo" />
-  <!-- card 用 summary（1:1 方图）；站点暂无 1200×630 横幅，用 summary_large_image 会被裁掉图标上下 -->
-  <meta name="twitter:card" content="summary" />
+  <meta property="og:image" content="https://pingory.com/img/og-home.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Pingory uptime monitoring dashboard" />
+  <!-- D 档（2026-11-26）：已产出 1200×630 分享图（/img/og-home.png），card 改回 summary_large_image。
+     此前用 summary + 512 方 logo：X / PH / Reddit 上分享出来只有一张方块图标，没有产品样子。 -->
+  <meta name="twitter:card" content="summary_large_image" />
   <meta name="twitter:title" content="Pingory — Catch downtime before your users do." />
   <meta name="twitter:description" content="Free for 50 monitors. Upgrade for 1-minute checks, public status pages &amp; incident timelines. No vendor lock-in." />
-  <meta name="twitter:image" content="https://pingory.com/icon-512.png" />
+  <meta name="twitter:image" content="https://pingory.com/img/og-home.png" />
   <meta name="twitter:image:alt" content="Pingory logo" />
   <link rel="sitemap" type="application/xml" href="/sitemap.xml" />
   <script>try{const th=localStorage.getItem('pingory_theme');if(th)document.documentElement.dataset.theme=th;}catch(e){}</script>
@@ -1779,7 +1780,7 @@ docker compose up -d</code></pre>
       bar.classList.remove('hidden');
       // ① 降级宽限横幅（Martin 2026-11-18）：免费档但状态页仍开启 ⇒ 提示宽限 30 天 + 续费入口
       const grace = (user.statusPageEnabled && user.plan === 'free')
-        ? `<div class="sp-grace"><b data-i18n="sp.grace.title">${t('sp.grace.title', 'Status page grace period')}</b><span class="muted" data-i18n="sp.grace.desc">${t('sp.grace.desc', 'Your current plan no longer includes status pages. This page stays online for another 30 days, then it will be unpublished. Resubscribe any time to keep it live.')}</span> <a href="/#pricing" data-i18n="sp.grace.cta">${t('sp.grace.cta', 'See plans')}</a></div>`
+        ? `<div class="sp-grace"><b data-i18n="sp.grace.title">${t('sp.grace.title', 'Status page grace period')}</b><span class="muted" data-i18n="sp.grace.desc">${t('sp.grace.desc', 'Your current plan no longer includes status pages. This page stays online for another 30 days, then it will be unpublished. Resubscribe any time to keep it live.')}</span> <a href="/#plans" data-i18n="sp.grace.cta">${t('sp.grace.cta', 'See plans')}</a></div>`
         : '';
       if (user.statusPageEnabled && user.publicSlug) {
         bar.innerHTML = grace + `<span data-i18n="status.on">${t('status.on', 'Public status page is on:')}</span> <a href="/status/${user.publicSlug}" target="_blank">/status/${user.publicSlug}</a>

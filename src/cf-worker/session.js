@@ -56,6 +56,27 @@ function stripSignature(val) {
   return v;
 }
 
+// 轻量门禁（2026-11-26）：只验「格式 + 签名」，不查库、不建会话。
+// 用于静态壳页面（/admin.html）挡住匿名访客；数据接口仍由 sessionMiddleware 查库鉴权。
+// 说明：已过期但签名合法的 Cookie 会通过这一关，随后 /api/* 返回 401 —— 可接受，
+// 因为这一关的目的是「不给匿名者 200 + 拒绝伪造 Cookie」，不是完整授权。
+export function sessionCookiePresent(c) {
+  const raw = parseCookie(c.req.header('cookie'), COOKIE_NAME);
+  if (!raw) return false;
+  const v = raw.startsWith('s:') ? raw.slice(2) : raw;
+  const dot = v.lastIndexOf('.');
+  if (dot <= 0) return false;
+  const sid = v.slice(0, dot);
+  const sig = v.slice(dot + 1);
+  if (!/^[A-Za-z0-9_-]{16,128}$/.test(sid) || !sig) return false;
+  const expect = signSid(sid);
+  try {
+    return crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(expect));
+  } catch {
+    return false; // 长度不等时 timingSafeEqual 抛错
+  }
+}
+
 export function sessionMiddleware() {
   return async (c, next) => {
     const rawCookie = parseCookie(c.req.header('cookie'), COOKIE_NAME);

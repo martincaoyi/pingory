@@ -156,7 +156,11 @@ export function registerApiRoutes(app) {
   // 可用 last_check_at 判据发现「引擎停摆但 Web 正常」这类静默故障（10-02 迁移后曾发生）。
   // DB 异常时仅缺字段，不影响 ok 与 Web 层存活判定。
   app.get('/health', async (c) => {
-    const body = { ok: true, ts: Date.now(), region: process.env.PROBE_REGION_NAME || 'local' };
+    // region：托管 Worker 没有「探针区域」概念，PROBE_REGION_NAME 永不配置 ⇒ 旧实现恒 "local"，
+    // 外部监控看不出请求落在哪个机房。改为回落到 Cloudflare 机房三字码（cf.colo，如 HKG/NRT），
+    // 自托管/多区域探针节点仍以 PROBE_REGION_NAME 为准（语义见 API-REFERENCE §7）。
+    const colo = (c.req.raw.cf && c.req.raw.cf.colo) || null;
+    const body = { ok: true, ts: Date.now(), region: process.env.PROBE_REGION_NAME || colo || 'local' };
     // payment：支付通道就绪状态（纯 env 读取，零 DB 依赖）。
     // 回归守卫：迁移/部署漏配密钥时 Creem 静默失效、前端悄悄降级 Paddle、webhook 全被
     // 400 拒收（2026-10-13 实测，billing_events 恒空两周无人察觉）——外部监控对本字段
@@ -382,8 +386,19 @@ export function registerApiRoutes(app) {
       const cycle = meta.cycle === 'yearly' ? 'yearly' : 'monthly';
       const subId = obj.id;
       const custId = obj.customer ? obj.customer.id : null;
-      const amount = Number(obj.amount || 0);
-      const currency = (obj.currency || 'USD').toUpperCase();
+      // 🔴 计费修正（2026-11-26）：Creem 的 subscription 对象**没有 amount 字段**
+      // （docs.creem.io/code/webhooks：subscription.active 整份 payload 无金额；
+      // 金额只出现在 subscription.paid 的 object.last_transaction 里）。
+      // 旧实现读 obj.amount ⇒ 恒 0 ⇒ 账本金额全 0、推荐提成永不发放（amount > 0 永不成立）。
+      // 单位 = 最小货币单位（分）：我方 4 个 live 产品实测 price=400/4000/600/6000，
+      // 与官方示例 order.amount 与 product.price 同值一致（2026-11-26 定案）。
+      const tx = obj.last_transaction || (obj.object === 'transaction' ? obj : null);
+      const amount = Number((tx && tx.amount) ?? obj.refund_amount ?? obj.amount ?? 0);
+      const currency = (tx?.currency || obj.currency || obj.product?.currency || 'USD').toUpperCase();
+      // 幂等键必须用「事件 id」而不是订阅 id：同一订阅的 active / paid / 每次续费是不同事件，
+      // 用 subId 会让 ON CONFLICT (provider, provider_event_id) DO NOTHING 把首条之后的
+      // 真实金额全部吞掉（续费永远只记第一笔）。
+      const evtId = event.id || (subId ? subId + ':' + eventType : null);
 
       const grant = async (doCommission) => {
         if (!u || !plan) return;
@@ -399,7 +414,7 @@ export function registerApiRoutes(app) {
           }
         } catch (ce) { console.error('[creem webhook] 推荐提成失败:', ce.message); }
         try {
-          await recordBillingEvent({ userId: u.id, provider: 'creem', eventType: 'subscription_active', plan, billingCycle: cycle, amountCents: amount, currency, providerEventId: subId });
+          await recordBillingEvent({ userId: u.id, provider: 'creem', eventType: 'subscription_active', plan, billingCycle: cycle, amountCents: amount, currency, providerEventId: evtId });
         } catch (be) { console.error('[creem webhook] 账单账本失败:', be.message); }
       };
       const revoke = async () => {
@@ -416,15 +431,30 @@ export function registerApiRoutes(app) {
       switch (eventType) {
         case 'subscription.active':
         case 'subscription.trialing':
-          await grant(true); break;
+          // 官方文档：开通权限以 subscription.paid 为准，active 只作状态同步（不带金额）。
+          // 提成条件挂在「本次事件是否带金额」上，与事件先后顺序无关——
+          // active 先到（amount=0）不发提成，随后 paid 带真实金额再发（pending→paid 幂等）。
+          await grant(amount > 0); break;
         case 'subscription.paid':
-          await grant(false); break;
+          await grant(amount > 0); break;
         case 'subscription.canceled':
         case 'subscription.expired':
         case 'subscription.paused':
+        case 'subscription.unpaid':      // 催收失败：必须收回权限，否则一直挂付费档
           await revoke(); break;
+        case 'subscription.past_due':
+          // 扣款失败、仍在重试/宽限期：不降级，只留痕（后续会转 paid 或 unpaid）
+          console.warn('[creem webhook] 订阅逾期（不降级，等 paid/unpaid）:', subId, u && u.email);
+          if (u) recordUserEvent({ userId: u.id, eventType: 'payment_past_due', metadata: { provider: 'creem', subId }, req: null });
+          break;
+        case 'dispute.created':
+          // 拒付/chargeback：款项会被扣回，权限必须收回（旧实现完全没处理这类事件）
+          console.warn('[creem webhook] 拒付，收回权限:', subId, u && u.email);
+          await revoke();
+          try { if (u) await recordBillingEvent({ userId: u.id, provider: 'creem', eventType: 'dispute', plan, billingCycle: cycle, amountCents: amount, currency, providerEventId: evtId }); } catch (be) { console.error('[creem webhook] dispute 账本失败:', be.message); }
+          break;
         case 'refund.created':
-          try { if (u) await recordBillingEvent({ userId: u.id, provider: 'creem', eventType: 'refund', plan, billingCycle: cycle, amountCents: amount, currency, providerEventId: (obj.id || '') + ':refund' }); } catch (be) { console.error('[creem webhook] refund 账本失败:', be.message); }
+          try { if (u) await recordBillingEvent({ userId: u.id, provider: 'creem', eventType: 'refund', plan, billingCycle: cycle, amountCents: amount, currency, providerEventId: evtId || ((obj.id || '') + ':refund') }); } catch (be) { console.error('[creem webhook] refund 账本失败:', be.message); }
           break;
         default: break;
       }
@@ -884,7 +914,7 @@ export function registerApiRoutes(app) {
       const { password } = c.get('body') || {};
       const ok = await verifyPagePassword(password || '', auth.passwordHash);
       if (!ok) return c.json(apiErr(E.WRONG_PASSWORD), 401);
-      setCookie(c, 'pingory_sp', `${slug}|${statusPageToken(slug)}`, { httpOnly: true, sameSite: 'Lax', maxAge: 7 * 86400 });
+      setCookie(c, 'pingory_sp', `${slug}|${statusPageToken(slug)}`, { httpOnly: true, sameSite: 'Lax', secure: true, maxAge: 7 * 86400 });
       return c.json({ ok: true });
     } catch (err) {
       return c.json(apiErr(E.SERVER_ERROR, { msg: err.message }), 500);
@@ -900,7 +930,7 @@ export function registerApiRoutes(app) {
       const { password } = c.get('body') || {};
       const ok = await verifyPagePassword(password || '', auth.passwordHash);
       if (!ok) return c.json(apiErr(E.WRONG_PASSWORD), 401);
-      setCookie(c, 'pingory_sp', `${host}|${statusPageToken(host)}`, { httpOnly: true, sameSite: 'Lax', maxAge: 7 * 86400 });
+      setCookie(c, 'pingory_sp', `${host}|${statusPageToken(host)}`, { httpOnly: true, sameSite: 'Lax', secure: true, maxAge: 7 * 86400 });
       return c.json({ ok: true });
     } catch (err) {
       return c.json(apiErr(E.SERVER_ERROR, { msg: err.message }), 500);

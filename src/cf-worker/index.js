@@ -22,7 +22,7 @@
 //   但根路径自定义域名状态页与 compare 别名 301 会被静态层抢先。
 import { Hono } from 'hono';
 import { setupDb } from './env.js';
-import { sessionMiddleware } from './session.js';
+import { sessionMiddleware, sessionCookiePresent } from './session.js';
 import { jsonBodyParser } from './util.js';
 import { registerApiRoutes } from './api.js';
 import { registerPageRoutes } from './pages.js';
@@ -33,23 +33,41 @@ import { flushBackgroundTasks } from '../events.js';
 const app = new Hono();
 
 // ===== 基础安全响应头（G-SEC，与 server.js 逐字节一致）=====
-app.use('*', async (c, next) => {
-  c.header('X-Content-Type-Options', 'nosniff');
-  c.header('X-Frame-Options', 'DENY');
-  c.header('Referrer-Policy', 'same-origin');
-  c.header('X-XSS-Protection', '1; mode=block');
-  c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()');
+// 🔴 2026-11-26：改为「响应生成后再写」。此前用 c.header() 预约头，但页面路由大量
+// 直接 `return new Response(...)` / `c.env.ASSETS.fetch(...)`，Hono 会原样返回该 Response，
+// 预约头全部丢失 ⇒ 首页、/status/:slug、静态兜底实际一个安全头都没有（线上实测首页无 CSP）。
+// 现在统一在 next() 之后写到 c.res.headers；已存在的同名头不覆盖（内容页有更紧的策略）。
+const BASE_HEADERS = {
+  'X-Content-Type-Options': 'nosniff',
+  'X-Frame-Options': 'DENY',
+  'Referrer-Policy': 'same-origin',
+  'X-XSS-Protection': '1; mode=block',
+  'Permissions-Policy': 'camera=(), microphone=(), geolocation=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()',
   // P0-1：去掉 Paddle sandbox CDN 与 Creem test-api 源。
   // 托管侧已不下发 sandbox 凭据，CSP 继续放行这些源等于给「误启用测试环境」留后门。
   // 保留 cdn.paddle.com / *.paddle.com（Paddle 若切回 live 仍可用）与 api.creem.io。
-  c.header('Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://cdn.paddle.com https://api.creem.io; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com https://cdn.paddle.com https://api.creem.io; frame-src https://*.paddle.com https://checkout.creem.io;"
-  );
+  'Content-Security-Policy':
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://cdn.paddle.com https://api.creem.io; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com https://cdn.paddle.com https://api.creem.io; frame-src https://*.paddle.com https://checkout.creem.io;",
+};
+app.use('*', async (c, next) => {
   await next();
+  const h = c.res && c.res.headers;
+  if (!h) return;
+  for (const [k, v] of Object.entries(BASE_HEADERS)) if (!h.has(k)) h.set(k, v);
 });
 
 // 动态页面路由（先于 API/静态，与 server.js 中段路由次序一致）
 registerPageRoutes(app);
+
+// 后台壳页面门禁（2026-11-26）：/admin.html 是 48KB 的完整后台壳（用户管理、改套餐、
+// 冒充登录、封禁的入口都在里面），此前对任何访客返回 200——robots.txt 的 Disallow
+// 只是「请勿收录」，不是访问控制。这里要求带合法签名的会话 Cookie，否则 302 /signin。
+// 边界说明：只验签名不查库（省一次 DB 往返，且静态壳里没有数据）；真正的数据仍由
+// /api/admin/* 服务端鉴权。因此这是「不给匿名者 200」，不是完整的授权层。
+app.get('/admin.html', (c) => {
+  if (!sessionCookiePresent(c)) return c.redirect('/signin', 302);
+  return c.env.ASSETS.fetch(c.req.raw);
+});
 
 // 公开 AI Readability 检查端点（D43）。必须早于 registerApiRoutes：
 // api.js 末尾的 app.all('/api/*', 404) 会吞掉之后注册的任何 /api/* 路由。

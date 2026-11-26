@@ -669,8 +669,16 @@ app.post('/api/creem/webhook', express.raw({ type: '*/*' }), async (req, res) =>
     const cycle = meta.cycle === 'yearly' ? 'yearly' : 'monthly';
     const subId = obj.id;
     const custId = obj.customer ? obj.customer.id : null;
-    const amount = Number(obj.amount || 0); // Creem 金额最小单位（分）
-    const currency = (obj.currency || 'USD').toUpperCase();
+    // 🔴 计费修正（2026-11-26，与 cf-worker/api.js 同步）：Creem 的 subscription 对象没有
+    // amount 字段，金额只在 subscription.paid 的 object.last_transaction 里。
+    // 旧实现读 obj.amount ⇒ 恒 0 ⇒ 账本金额全 0、推荐提成永不发放。
+    // 单位 = 最小货币单位（分），我方 live 产品 price 实测 400/4000/600/6000 一致的。
+    const tx = obj.last_transaction || (obj.object === 'transaction' ? obj : null);
+    const amount = Number((tx && tx.amount) ?? obj.refund_amount ?? obj.amount ?? 0);
+    const currency = (tx?.currency || obj.currency || obj.product?.currency || 'USD').toUpperCase();
+    // 幂等键用事件 id：同一订阅的 active / paid / 每次续费是不同事件，用 subId 会把
+    // 首条之后的金额全部被 ON CONFLICT DO NOTHING 吞掉。
+    const evtId = event.id || (subId ? subId + ':' + eventType : null);
 
     const grant = async (doCommission) => {
       if (!u || !plan) return;
@@ -686,7 +694,7 @@ app.post('/api/creem/webhook', express.raw({ type: '*/*' }), async (req, res) =>
         }
       } catch (ce) { console.error('[creem webhook] 推荐提成失败:', ce.message); }
       try {
-        await recordBillingEvent({ userId: u.id, provider: 'creem', eventType: 'subscription_active', plan, billingCycle: cycle, amountCents: amount, currency, providerEventId: subId });
+        await recordBillingEvent({ userId: u.id, provider: 'creem', eventType: 'subscription_active', plan, billingCycle: cycle, amountCents: amount, currency, providerEventId: evtId });
       } catch (be) { console.error('[creem webhook] 账单账本失败:', be.message); }
     };
     const revoke = async () => {
@@ -702,15 +710,29 @@ app.post('/api/creem/webhook', express.raw({ type: '*/*' }), async (req, res) =>
     switch (eventType) {
       case 'subscription.active':
       case 'subscription.trialing':
-        await grant(true); break;            // 首次激活：发推荐提成
+        // 文档：开通权限以 subscription.paid 为准，active 仅状态同步（不带金额）。
+        // 提成条件挂在「本次事件是否带金额」上，与事件先后顺序无关。
+        await grant(amount > 0); break;
       case 'subscription.paid':
-        await grant(false); break;           // 续费：记账但不重复发提成
+        await grant(amount > 0); break;
       case 'subscription.canceled':
       case 'subscription.expired':
       case 'subscription.paused':
+      case 'subscription.unpaid':      // 催收失败：必须收回权限
         await revoke(); break;
+      case 'subscription.past_due':
+        // 扣款失败、仍在重试/宽限期：不降级，只留痕
+        console.warn('[creem webhook] 订阅逾期（不降级，等 paid/unpaid）:', subId, u && u.email);
+        if (u) recordUserEvent({ userId: u.id, eventType: 'payment_past_due', metadata: { provider: 'creem', subId }, req: null });
+        break;
+      case 'dispute.created':
+        // 拒付/chargeback：款项被扣回，权限必须收回
+        console.warn('[creem webhook] 拒付，收回权限:', subId, u && u.email);
+        await revoke();
+        try { if (u) await recordBillingEvent({ userId: u.id, provider: 'creem', eventType: 'dispute', plan, billingCycle: cycle, amountCents: amount, currency, providerEventId: evtId }); } catch (be) { console.error('[creem webhook] dispute 账本失败:', be.message); }
+        break;
       case 'refund.created':
-        try { if (u) await recordBillingEvent({ userId: u.id, provider: 'creem', eventType: 'refund', plan, billingCycle: cycle, amountCents: amount, currency, providerEventId: (obj.id || '') + ':refund' }); } catch (be) { console.error('[creem webhook] refund 账本失败:', be.message); }
+        try { if (u) await recordBillingEvent({ userId: u.id, provider: 'creem', eventType: 'refund', plan, billingCycle: cycle, amountCents: amount, currency, providerEventId: evtId || ((obj.id || '') + ':refund') }); } catch (be) { console.error('[creem webhook] refund 账本失败:', be.message); }
         break;
       default: break;
     }

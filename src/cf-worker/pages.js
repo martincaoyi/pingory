@@ -58,9 +58,12 @@ const CMP_I18N_KEY = /^(cmp\.|cmpbs\.|cmppd\.|nav\.|footer\.|landing\.ctaFree$)/
 // 同时补上全站一直缺的安全头：这批页面零外部资源（无 CDN / 无外部字体 / 无外链 JS），
 // 所以 CSP 可以收紧到 'self' —— 只对内容页生效，不影响首页、对比页、状态页。
 const CONTENT_CACHE = 'public, max-age=600, stale-while-revalidate=86400';
-const CONTENT_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline'; "
+// 2026-11-26：CSP 放行 Cloudflare Web Analytics 的 beacon。CF 会给所有经其代理的 HTML
+// 注入 static.cloudflareinsights.com/beacon.min.js，旧策略 'self' 把它挡掉 ⇒ 控制台报错
+// 且丢失 CF 侧流量数据。只加这一个源（script 执行 + 上报），其余仍收紧到 'self'。
+const CONTENT_CSP = "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com; "
   + "style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; "
-  + "connect-src 'self'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
+  + "connect-src 'self' https://cloudflareinsights.com; frame-ancestors 'self'; base-uri 'self'; form-action 'self'";
 
 // 静态内容页直出：不渲染、不解析模板，只转发 ASSETS 的 body 并覆盖响应头。
 function serveContentAsset(c, assetPath) {
@@ -202,6 +205,16 @@ export function registerPageRoutes(app) {
     app.get('/compare-' + slug + '.html', (c) => c.redirect(cfg.path, 301));
   }
 
+  // 裸 /status.html 只是模板壳：无 slug 时走 /api/status-page，文档与 /status/<slug> 高度重复。
+  // 给它 noindex（不是 canonical —— 它本身不是一个应当被索引的地址）。
+  // 注意：只拦「直接访问 /status.html」；slug 页内部是 env.ASSETS.fetch 直取模板，不经过本路由。
+  app.get('/status.html', async (c) => {
+    const res = await c.env.ASSETS.fetch(new URL('/status.html', c.req.url));
+    if (!res.ok) return res;
+    const html = (await res.text()).replace('<!--STATUS_HEAD-->', '<meta name="robots" content="noindex, follow">');
+    return new Response(html, { status: 200, headers: res.headers });
+  });
+
   // 公开状态页 HTML（G5/G7，无需登录；slug 不存在也返回壳页面，由前端按数据接口渲染）
   // P1-5：每个 slug 共用同一份 status.html，不注入 canonical 的话搜索引擎看到的是一堆
   // 完全相同、且与裸 /status.html 也相同的文档。这里按 slug 注入规范化地址。
@@ -216,6 +229,14 @@ export function registerPageRoutes(app) {
       + '  <meta property="og:url" content="' + canonical + '">'
     );
     return new Response(html, { status: 200, headers: res.headers });
+  });
+
+  // 尾斜杠归一：/status/xxx/ 此前落到静态兜底变成 404（全站其他尾斜杠都是 301），
+  // 与 /status/xxx 行为不一致，也浪费一次 404。统一 301 到无斜杠版本。
+  app.get('/status/:slug/', async (c) => {
+    const slug = String(c.req.param('slug') || '').trim();
+    if (!/^[A-Za-z0-9_-]{1,64}$/.test(slug)) return notFoundAsset(c);
+    return c.redirect('/status/' + slug, 301);
   });
 
   // llms.txt 检查器（D43）——英文规范路由 + .html 301，避免重复内容。
