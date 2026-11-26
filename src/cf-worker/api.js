@@ -177,14 +177,28 @@ export function registerApiRoutes(app) {
   });
 
   // ===== Paddle / Creem 配置（公开）=====
-  app.get('/api/paddle-config', (c) => c.json({
-    clientToken: process.env.PADDLE_CLIENT_TOKEN,
-    environment: process.env.PADDLE_ENVIRONMENT,
-    starterPriceId: process.env.STARTER_PRICE_ID,
-    proPriceId: process.env.PRO_PRICE_ID,
-    starterAnnualPriceId: process.env.STARTER_ANNUAL_PRICE_ID,
-    proAnnualPriceId: process.env.PRO_ANNUAL_PRICE_ID,
-  }));
+  // 🔴 P0-1（2026-11-26）：托管主通道是 Creem 时，绝不下发 Paddle 凭据。
+  // 旧行为无条件返回 PADDLE_CLIENT_TOKEN/PADDLE_ENVIRONMENT，线上环境是 sandbox
+  // ⇒ 公开接口把 test_ token 发给任何访客；前端 openPaddleCheckout 的兜底路径还会
+  // 二次拉这个接口并直接写进 cfg，绕过 initPaddle() 的 live 闸，把访客送进测试结账页。
+  // 现在 fail-closed：只有「显式选中 paddle」且「环境为 live」才下发；其余一律 available:false。
+  // 自托管 server.js 不走这里（其 /api/paddle-config 保留原行为，供自托管用户自行配置）。
+  app.get('/api/paddle-config', (c) => {
+    const provider = process.env.PAYMENT_PROVIDER || 'paddle';
+    const paddleEnv = process.env.PADDLE_ENVIRONMENT;
+    if (provider === 'creem' || paddleEnv !== 'live') {
+      return c.json({ available: false, provider, environment: paddleEnv || null });
+    }
+    return c.json({
+      available: true,
+      clientToken: process.env.PADDLE_CLIENT_TOKEN,
+      environment: paddleEnv,
+      starterPriceId: process.env.STARTER_PRICE_ID,
+      proPriceId: process.env.PRO_PRICE_ID,
+      starterAnnualPriceId: process.env.STARTER_ANNUAL_PRICE_ID,
+      proAnnualPriceId: process.env.PRO_ANNUAL_PRICE_ID,
+    });
+  });
 
   const cc = () => creemConfig();
   app.get('/api/creem-config', (c) => c.json({ active: cc().active, environment: process.env.CREEM_ENVIRONMENT || 'test' }));

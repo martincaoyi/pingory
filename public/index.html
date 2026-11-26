@@ -1210,7 +1210,9 @@ docker compose up -d</code></pre>
     async function initPaddle() {
       const res = await fetch('/api/paddle-config');
       const j = await res.json();
-      if (!j || !j.clientToken) return false;
+      // P0-1：后端在「creem 为主」或「Paddle 非 live」时直接返回 available:false 且不带凭据。
+      // 这里再判一次是双保险——旧后端（无 available 字段）仍按 clientToken/environment 兜底。
+      if (!j || j.available === false || !j.clientToken) return false;
       // 🔴 只有 Paddle 处于 live 环境才允许启用为备用通道。
       // 理由：生产 Paddle 目前是 sandbox（dormant 遗留）。若不加这道闸，Creem 探测偶发失败时
       // 访客会被回落到 Paddle —— 真实客户点开一个「测试结账页」，比直接提示"暂不可用"更糟。
@@ -1324,24 +1326,27 @@ docker compose up -d</code></pre>
     }
 
     function openPaddleCheckout(plan, annualOverride) {
-      const run = () => {
-        // 计费周期：升级弹窗路径显式传参；价目表路径读年付开关
-        // （旧 bug：dashboard 里价目表隐藏但 billToggle 默认勾选年付，导致升级链接直接跳年付付款页）
-        const annual = typeof annualOverride === 'boolean'
-          ? annualOverride
-          : !!(document.getElementById('billToggle') && document.getElementById('billToggle').checked);
-        const id = plan === 'starter'
-          ? (annual ? (cfg.starterAnnualPriceId || cfg.starterPriceId) : cfg.starterPriceId)
-          : (annual ? (cfg.proAnnualPriceId || cfg.proPriceId) : cfg.proPriceId);
-        if (!id) { showGlobal(t('upgrade.nocfg', 'Upgrade is temporarily unavailable, please try again later')); return; }
-        const user = ensureAuth();
-        if (!user) return;
-        if (typeof Paddle === 'undefined') { showGlobal(t('upgrade.nocfg', 'Upgrade is temporarily unavailable, please try again later')); return; }
-        Paddle.Checkout.open({ items: [{ priceId: id, quantity: 1 }], customer: { email: user.email }, customData: { userId: String(user.id) } });
-      };
-      if (cfg && (cfg.starterPriceId || cfg.starterAnnualPriceId)) run();
-      else fetch('/api/paddle-config').then((r) => r.json()).then((j) => { cfg = j; run(); })
-        .catch(() => showGlobal(t('upgrade.nocfg', 'Upgrade is temporarily unavailable, please try again later')));
+      const unavailable = () => showGlobal(t('upgrade.nocfg', 'Upgrade is temporarily unavailable, please try again later'));
+      // 🔴 P0-1：兜底通道必须在页面初始化时已通过 live 闸并完成 Paddle.Initialize。
+      // 旧实现在 cfg 为空时会再 fetch 一次 /api/paddle-config 并直接写进 cfg，
+      // 绕过了 initPaddle() 的 environment!==live 检查（sandbox 配置因此可能被启用）。
+      // 现在不再二次拉取：配置缺失/非 live/脚本未就绪一律提示暂不可用，绝不进测试结账页。
+      if (!cfg || cfg.available === false || cfg.environment !== 'live' || typeof Paddle === 'undefined') {
+        unavailable();
+        return;
+      }
+      // 计费周期：升级弹窗路径显式传参；价目表路径读年付开关
+      // （旧 bug：dashboard 里价目表隐藏但 billToggle 默认勾选年付，导致升级链接直接跳年付付款页）
+      const annual = typeof annualOverride === 'boolean'
+        ? annualOverride
+        : !!(document.getElementById('billToggle') && document.getElementById('billToggle').checked);
+      const id = plan === 'starter'
+        ? (annual ? (cfg.starterAnnualPriceId || cfg.starterPriceId) : cfg.starterPriceId)
+        : (annual ? (cfg.proAnnualPriceId || cfg.proPriceId) : cfg.proPriceId);
+      if (!id) { unavailable(); return; }
+      const user = ensureAuth();
+      if (!user) return;
+      Paddle.Checkout.open({ items: [{ priceId: id, quantity: 1 }], customer: { email: user.email }, customData: { userId: String(user.id) } });
     }
 
     // Creem 托管结账（PAYMENT_PROVIDER=creem 时启用；Paddle 代码保持不动）

@@ -30,8 +30,14 @@ function signSid(sid) {
   return crypto.createHmac('sha256', secret).update(sid).digest('base64').replace(/=+$/, '');
 }
 
+// 🔴 P0-2（2026-11-26）：托管 Worker 只有 HTTPS 一种访问方式，会话 Cookie 必须恒带 Secure。
+// 旧实现把 Secure 绑在 PADDLE_ENVIRONMENT==='live' || NODE_ENV==='production' 上：
+// 线上 PAYMENT_PROVIDER=creem、PADDLE_ENVIRONMENT=sandbox，且 wrangler.jsonc 的 vars 未设 NODE_ENV
+// ⇒ 两个条件都不成立 ⇒ Set-Cookie 永远缺 Secure（会话 Cookie 可在明文 HTTP 下被发送）。
+// 支付通道环境与 Cookie 安全属性本就不该耦合；自托管 server.js 保留自己的环境判断，不走这里。
+// localhost 被浏览器视为可信源，本地 wrangler dev 仍可正常登录。
 function cookieSecure() {
-  return process.env.PADDLE_ENVIRONMENT === 'live' || process.env.NODE_ENV === 'production';
+  return true;
 }
 
 function parseCookie(header, name) {

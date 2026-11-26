@@ -4,8 +4,8 @@
 >
 > **迁移期说明（2026-10-02，ADR-0001）**：`src/cf-worker/*`（Hono Worker 入口）正在把本文档描述的全部端点逐条迁移为 Cloudflare Worker 形态。迁移期间：① 端点路径 / 方法 / 请求响应形状 / 错误码与本文档**完全一致**，不新增不删除端点；② 每端点的迁移对账（源 server.js 行号 / 状态 / 验证方式）见 `src/cf-worker/PORT-CHECKLIST.md`；③ Worker 专属差异仅限实现层（自研 DB-backed 会话中间件、邮件走 Resend HTTP、cron 每 tick 限量、db.js Worker 池 `maxUses:1` 防死连接复用、monitors.js 顶层 crypto 惰性化、DB 超时经 `PG_*_TIMEOUT_MS` vars 放宽容忍 Hyperdrive 冷启动、jsonBodyParser 显式挂载、cookie 经 `hono/cookie` setCookie、Worker 侧 `SMTP_FROM` 须为无外层引号的 `Name <email>` 格式否则 Resend 422），不影响本契约；④ **2026-10-02 已部署上线并金丝雀验证通过**：`pingory.com/*` 已切至 Worker（`pingory.u-martin-cao.workers.dev` 为直连预览），Fly 版同日转为热备直至停机。
 >
-> **版本**：v3.0（2026-10-24 D43 公开 AI Readability 检查：新增 `GET /api/public/ai-check`（公开信封 `{ok,error:{code}}`，落库限流 10 次/10 分钟/IP + 3000 次/天全局，5 分钟 Cache API 缓存）、错误码 40→43、`SCHEMA_VERSION` 2→3 新增 `ai_check_rate` 表、新增免费页 `/llms-txt-checker`（`.html` 301 到规范路径）——v2.9（2026-10-13 webhook 鲁棒性：`POST /api/creem/webhook` 响应语义收紧——**400 仅限验签失败**，验签通过后即使内部处理异常也返回 `200 ok`（此前内部异常同样返 400，会让 Creem 重试 5 次耗尽后**永久丢弃该事件**；触发场景＝DB 抖动导致 `updatePlan` 抛错）。同步改动：`server.js` 与 `src/cf-worker/api.js` 双路径同构；`grant()/revoke()` 内 `updatePlan` 加 try/catch，防单点失败中断后续记账步骤。**端点无增删、错误码数量不变**——v2.8（2026-10-13 迁移收尾：`/health` 新增 `payment{provider,creem_ready}` 回归守卫字段——背景：Fly→Cloudflare 迁移漏搬 Creem 密钥致主通道静默失效两周无人察觉；**端点无增删**——v2.7：2026-10-05 `/health` 新增 `last_check_at`——v2.6：2026-09-29 出海获客前置：新增邮件订阅列表 waitlist 4 端点 + 2 错误码 + 8 语 wl.* 字典键——v2.5：2026-09-23 P1/P2 稳定性：探针改增量取数 + 总并发上限、启动期 DDL 改版本化迁移、数据保留清理、对比页渲染缓存；**端点无增删、错误码仍 37 个、8 语字典零改动**——v2.4 为 P0-2「全局异常兜底与 5xx 语义」；v2.3：2026-09-16 P1-11：未匹配 `/api/*` 统一 JSON 兜底，错误码 36→37；v2.2：安全响应头加固 P1-10；v2.1 更正：删除从未实现的 `GET /api/monitors/:id`，此前 v2.0 新增 SEO 对比页路由 `/compare/uptimerobot` 与 7 语路径）
-> **最后更新**：2026-10-24（D43 新增公开端点 `GET /api/public/ai-check` 与免费页 `/llms-txt-checker`；`SCHEMA_VERSION` 2→3）
+> **版本**：v3.1（2026-11-26 P0-1 收款兜底收口：`GET /api/paddle-config` 托管侧改 fail-closed——`PAYMENT_PROVIDER=creem` 或 `PADDLE_ENVIRONMENT≠live` 时返回 `{available:false,provider,environment}` 且**不下发任何 clientToken/priceId**（此前无条件下发 sandbox `test_` token，前端 `openPaddleCheckout` 还会二次拉取绕过 live 闸）；同步 Worker CSP 移除 `sandbox-cdn.paddle.com` 与 `test-api.creem.io`；Worker 会话 Cookie 恒 `Secure`。**端点无增删、错误码数量不变、8 语字典零改动**——v3.0（2026-10-24 D43 公开 AI Readability 检查：新增 `GET /api/public/ai-check`（公开信封 `{ok,error:{code}}`，落库限流 10 次/10 分钟/IP + 3000 次/天全局，5 分钟 Cache API 缓存）、错误码 40→43、`SCHEMA_VERSION` 2→3 新增 `ai_check_rate` 表、新增免费页 `/llms-txt-checker`（`.html` 301 到规范路径）——v2.9（2026-10-13 webhook 鲁棒性：`POST /api/creem/webhook` 响应语义收紧——**400 仅限验签失败**，验签通过后即使内部处理异常也返回 `200 ok`（此前内部异常同样返 400，会让 Creem 重试 5 次耗尽后**永久丢弃该事件**；触发场景＝DB 抖动导致 `updatePlan` 抛错）。同步改动：`server.js` 与 `src/cf-worker/api.js` 双路径同构；`grant()/revoke()` 内 `updatePlan` 加 try/catch，防单点失败中断后续记账步骤。**端点无增删、错误码数量不变**——v2.8（2026-10-13 迁移收尾：`/health` 新增 `payment{provider,creem_ready}` 回归守卫字段——背景：Fly→Cloudflare 迁移漏搬 Creem 密钥致主通道静默失效两周无人察觉；**端点无增删**——v2.7：2026-10-05 `/health` 新增 `last_check_at`——v2.6：2026-09-29 出海获客前置：新增邮件订阅列表 waitlist 4 端点 + 2 错误码 + 8 语 wl.* 字典键——v2.5：2026-09-23 P1/P2 稳定性：探针改增量取数 + 总并发上限、启动期 DDL 改版本化迁移、数据保留清理、对比页渲染缓存；**端点无增删、错误码仍 37 个、8 语字典零改动**——v2.4 为 P0-2「全局异常兜底与 5xx 语义」；v2.3：2026-09-16 P1-11：未匹配 `/api/*` 统一 JSON 兜底，错误码 36→37；v2.2：安全响应头加固 P1-10；v2.1 更正：删除从未实现的 `GET /api/monitors/:id`，此前 v2.0 新增 SEO 对比页路由 `/compare/uptimerobot` 与 7 语路径）
+> **最后更新**：2026-11-26（P0-1：`GET /api/paddle-config` 托管侧 fail-closed，新增 `available` 字段；同批修复 Worker 会话 Cookie 恒 `Secure`）
 > **关联代码**：`server.js`（路由，共 84 个端点）、`src/cf-worker/public-ai.js`（公开 AI Readability 检查端点，D43 新增，计入后 85 个端点）、`src/monitors.js`（检查引擎）、`src/alerts.js`（告警）、`src/plans.js`（套餐门禁 / 数量上限单一源）、`src/auth.js`（认证）、`src/email.js`（邮件）；多区域探针另有 `src/worker.js`（`GET /health`、`POST /probe`，独立服务不计入上表）；**Cloudflare 迁移新增 `src/cf-worker/index.js`（Worker 入口，ADR-0001）——迁移期 `/health` 与 `/api/*` 将由 Fly 版与 Worker 版并行提供，端点契约与本文档一致，全部端点迁移完成前 Worker 版仅做预览验证，不接生产流量**
 >
 > **2026-09-19 探针可靠性**：本地检查与多区域 `/probe` 均经 `runLocalCheckRetry` 执行——单次检查遇超时 / 网络抖动类错误会重试一次（间隔 1.5s）后再判定 down，消除东京探针偶发抖动造成的假故障；单点 HTTP/Keyword 超时从硬编码 10s 提至 15s（可经 `CHECK_TIMEOUT_MS` 环境变量调参，无需重新部署）。
@@ -170,11 +170,24 @@ Cloudflare 强制写入 `CF-Connecting-IP`，无需配置。
 ### GET /api/paddle-config
 返回前端 Paddle.js 初始化所需参数。
 
-**响应**
+**托管 Worker（pingory.com）· fail-closed（v3.1，2026-11-26 P0-1）**
+
+`PAYMENT_PROVIDER=creem` **或** `PADDLE_ENVIRONMENT≠live` 时，返回：
+```json
+{ "available": false, "provider": "creem", "environment": "sandbox" }
+```
+**不含任何 `clientToken` / `priceId`**。只有显式 `PAYMENT_PROVIDER=paddle` 且 `PADDLE_ENVIRONMENT=live` 才返回完整配置，并带 `"available": true`。
+
+> 原因：托管主通道是 Creem，Paddle 为 dormant 备用。旧实现无条件下发 sandbox `test_` token，且前端 `openPaddleCheckout` 在 `cfg` 为空时会二次拉取本接口并直接赋值，绕过 `initPaddle()` 的 live 闸——Creem 探测偶发失败时可能把访客送进测试结账页。现在前端不再二次拉取，配置不可用一律提示「temporarily unavailable」。
+
+**自托管 server.js**：保留原行为（始终返回完整配置），供自托管用户自行配置 Paddle（sandbox 或 live）。这是托管与自托管**唯一有意保留的契约差异**，前端逻辑对两者都兼容（旧响应无 `available` 字段时按 `clientToken` + `environment` 判断）。
+
+**完整响应（`available: true`）**
 ```json
 {
-  "environment": "sandbox",
-  "clientToken": "test_xxx",
+  "available": true,
+  "environment": "live",
+  "clientToken": "live_xxx",
   "starterPriceId": "pri_xxx",
   "proPriceId": "pri_xxx",
   "starterAnnualPriceId": "pri_xxx",

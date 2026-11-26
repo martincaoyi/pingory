@@ -39,8 +39,11 @@ app.use('*', async (c, next) => {
   c.header('Referrer-Policy', 'same-origin');
   c.header('X-XSS-Protection', '1; mode=block');
   c.header('Permissions-Policy', 'camera=(), microphone=(), geolocation=(), usb=(), magnetometer=(), gyroscope=(), accelerometer=()');
+  // P0-1：去掉 Paddle sandbox CDN 与 Creem test-api 源。
+  // 托管侧已不下发 sandbox 凭据，CSP 继续放行这些源等于给「误启用测试环境」留后门。
+  // 保留 cdn.paddle.com / *.paddle.com（Paddle 若切回 live 仍可用）与 api.creem.io。
   c.header('Content-Security-Policy',
-    "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://cdn.paddle.com https://sandbox-cdn.paddle.com https://api.creem.io; style-src 'self' 'unsafe-inline' https://sandbox-cdn.paddle.com; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com https://cdn.paddle.com https://sandbox-cdn.paddle.com https://api.creem.io https://test-api.creem.io; frame-src https://*.paddle.com https://checkout.creem.io;"
+    "default-src 'self'; script-src 'self' 'unsafe-inline' https://static.cloudflareinsights.com https://cdn.paddle.com https://api.creem.io; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://cloudflareinsights.com https://cdn.paddle.com https://api.creem.io; frame-src https://*.paddle.com https://checkout.creem.io;"
   );
   await next();
 });
