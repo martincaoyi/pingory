@@ -11,6 +11,10 @@
   <link rel="manifest" href="/site.webmanifest">
   <meta name="description" content="Free for 50 monitors. Upgrade for 1-minute checks, public status pages & incident timelines. No vendor lock-in." />
   <link rel="canonical" href="https://pingory.com/" />
+  <!-- P1-8：首屏 LCP 图预载。与下方 <img> 的 srcset/sizes 完全一致，浏览器会复用同一次下载。 -->
+  <link rel="preload" as="image" href="/img/pingory-dashboard-928.webp"
+        imagesrcset="/img/pingory-dashboard-928.webp 928w, /img/pingory-dashboard.webp 1856w"
+        imagesizes="(max-width: 960px) 100vw, 928px" fetchpriority="high">
   <!-- P2-6 SEO 结构化数据（Organization + WebSite + SoftwareApplication，@graph 单一实体图）：
        · 价格与 PRODUCT.md / src/plans.js 真值表一致（Free 0 / Starter 4 / Pro 6 USD/月）；
          priceSpecification 标明按月计费，避免被读成一次性价格
@@ -123,7 +127,7 @@
     .slider:before { content:""; position:absolute; height:22px; width:22px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; }
     .switch input:checked + .slider { background:var(--accent); }
     .switch input:checked + .slider:before { transform:translateX(24px); }
-    .plans { display:grid; grid-template-columns: repeat(3,1fr); gap:20px; align-items:stretch; }
+    .plans { display:grid; grid-template-columns: repeat(3,1fr); gap:20px; align-items:stretch; scroll-margin-top: 84px; }
     /* D49：AI 卡点击后 scrollIntoView 到 #plans，顶栏是 fixed（60px）会盖住首行，留出下钻余量 */
     #plans { scroll-margin-top:80px; }
     .plan { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:24px; display:flex; flex-direction:column;
@@ -454,7 +458,10 @@
 
     <!-- 实物证据①：真实产品截图（本地实例连生产数据、无头浏览器实拍，已做 PII 扫描） -->
     <figure class="hero-shot">
-      <img src="/img/pingory-dashboard.webp" width="1856" height="1964" loading="eager" decoding="async" fetchpriority="high"
+      <img src="/img/pingory-dashboard-928.webp"
+           srcset="/img/pingory-dashboard-928.webp 928w, /img/pingory-dashboard.webp 1856w"
+           sizes="(max-width: 960px) 100vw, 928px"
+           width="1856" height="1964" loading="eager" decoding="async" fetchpriority="high"
            alt="Pingory dashboard: 10 monitors, all up, with live response times" data-i18n-alt="landing.shot.dashAlt">
       <figcaption data-i18n="landing.shot.dashCap">Real screenshot — every check green, response times to the millisecond.</figcaption>
     </figure>

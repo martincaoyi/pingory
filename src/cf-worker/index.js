@@ -74,8 +74,22 @@ app.onError((err, c) => {
   return c.json({ error: 'server_error', ep: {} }, transient ? 503 : 500);
 });
 
+// P1-9：统一 404。此前未知路径落到 static 兜底，ASSETS 给的是无 HTML、无导航的空白响应
+// （例如 /status/demo/ 和 /privacy 这类尾斜杠或旧链接），访问者看到白屏。API 路径仍回 JSON。
+async function serveNotFound(c) {
+  const path = new URL(c.req.url).pathname;
+  if (path.startsWith('/api/')) return c.json({ error: 'not_found' }, 404);
+  const page = await c.env.ASSETS.fetch(new URL('/404.html', c.req.url));
+  if (!page.ok) return c.text('Not Found', 404);
+  return new Response(page.body, { status: 404, headers: page.headers });
+}
+app.notFound(serveNotFound);
+
 // 静态资源兜底（对应 express.static('public')）——必须注册在所有动态路由之后
-app.all('*', (c) => c.env.ASSETS.fetch(c.req.raw));
+app.all('*', async (c) => {
+  const res = await c.env.ASSETS.fetch(c.req.raw);
+  return res.status === 404 ? serveNotFound(c) : res;
+});
 
 export default {
   async fetch(request, env, ctx) {

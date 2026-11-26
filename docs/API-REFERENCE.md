@@ -4,8 +4,8 @@
 >
 > **迁移期说明（2026-10-02，ADR-0001）**：`src/cf-worker/*`（Hono Worker 入口）正在把本文档描述的全部端点逐条迁移为 Cloudflare Worker 形态。迁移期间：① 端点路径 / 方法 / 请求响应形状 / 错误码与本文档**完全一致**，不新增不删除端点；② 每端点的迁移对账（源 server.js 行号 / 状态 / 验证方式）见 `src/cf-worker/PORT-CHECKLIST.md`；③ Worker 专属差异仅限实现层（自研 DB-backed 会话中间件、邮件走 Resend HTTP、cron 每 tick 限量、db.js Worker 池 `maxUses:1` 防死连接复用、monitors.js 顶层 crypto 惰性化、DB 超时经 `PG_*_TIMEOUT_MS` vars 放宽容忍 Hyperdrive 冷启动、jsonBodyParser 显式挂载、cookie 经 `hono/cookie` setCookie、Worker 侧 `SMTP_FROM` 须为无外层引号的 `Name <email>` 格式否则 Resend 422），不影响本契约；④ **2026-10-02 已部署上线并金丝雀验证通过**：`pingory.com/*` 已切至 Worker（`pingory.u-martin-cao.workers.dev` 为直连预览），Fly 版同日转为热备直至停机。
 >
-> **版本**：v3.1（2026-11-26 P0-1 收款兜底收口：`GET /api/paddle-config` 托管侧改 fail-closed——`PAYMENT_PROVIDER=creem` 或 `PADDLE_ENVIRONMENT≠live` 时返回 `{available:false,provider,environment}` 且**不下发任何 clientToken/priceId**（此前无条件下发 sandbox `test_` token，前端 `openPaddleCheckout` 还会二次拉取绕过 live 闸）；同步 Worker CSP 移除 `sandbox-cdn.paddle.com` 与 `test-api.creem.io`；Worker 会话 Cookie 恒 `Secure`。**端点无增删、错误码数量不变、8 语字典零改动**——v3.0（2026-10-24 D43 公开 AI Readability 检查：新增 `GET /api/public/ai-check`（公开信封 `{ok,error:{code}}`，落库限流 10 次/10 分钟/IP + 3000 次/天全局，5 分钟 Cache API 缓存）、错误码 40→43、`SCHEMA_VERSION` 2→3 新增 `ai_check_rate` 表、新增免费页 `/llms-txt-checker`（`.html` 301 到规范路径）——v2.9（2026-10-13 webhook 鲁棒性：`POST /api/creem/webhook` 响应语义收紧——**400 仅限验签失败**，验签通过后即使内部处理异常也返回 `200 ok`（此前内部异常同样返 400，会让 Creem 重试 5 次耗尽后**永久丢弃该事件**；触发场景＝DB 抖动导致 `updatePlan` 抛错）。同步改动：`server.js` 与 `src/cf-worker/api.js` 双路径同构；`grant()/revoke()` 内 `updatePlan` 加 try/catch，防单点失败中断后续记账步骤。**端点无增删、错误码数量不变**——v2.8（2026-10-13 迁移收尾：`/health` 新增 `payment{provider,creem_ready}` 回归守卫字段——背景：Fly→Cloudflare 迁移漏搬 Creem 密钥致主通道静默失效两周无人察觉；**端点无增删**——v2.7：2026-10-05 `/health` 新增 `last_check_at`——v2.6：2026-09-29 出海获客前置：新增邮件订阅列表 waitlist 4 端点 + 2 错误码 + 8 语 wl.* 字典键——v2.5：2026-09-23 P1/P2 稳定性：探针改增量取数 + 总并发上限、启动期 DDL 改版本化迁移、数据保留清理、对比页渲染缓存；**端点无增删、错误码仍 37 个、8 语字典零改动**——v2.4 为 P0-2「全局异常兜底与 5xx 语义」；v2.3：2026-09-16 P1-11：未匹配 `/api/*` 统一 JSON 兜底，错误码 36→37；v2.2：安全响应头加固 P1-10；v2.1 更正：删除从未实现的 `GET /api/monitors/:id`，此前 v2.0 新增 SEO 对比页路由 `/compare/uptimerobot` 与 7 语路径）
-> **最后更新**：2026-11-26（P0-1：`GET /api/paddle-config` 托管侧 fail-closed，新增 `available` 字段；同批修复 Worker 会话 Cookie 恒 `Secure`）
+> **版本**：v3.2（2026-11-26 P1-5/P1-9 页面路由：法律页与认证页补无扩展名路由 `/privacy` `/terms` `/refund` `/signin` `/signup` `/reset-password`（此前 404），`/index.html`→`/`、`/pricing`→`/#plans`、`/docs`→GitHub README 均 301，`/status/<slug>` 注入 per-slug canonical，未知路径改由 `public/404.html` 承接（`/api/*` 仍返 JSON）；**API 端点零增删**——详见 §8.3）——v3.1（2026-11-26 P0-1 收款兜底收口：`GET /api/paddle-config` 托管侧改 fail-closed——`PAYMENT_PROVIDER=creem` 或 `PADDLE_ENVIRONMENT≠live` 时返回 `{available:false,provider,environment}` 且**不下发任何 clientToken/priceId**（此前无条件下发 sandbox `test_` token，前端 `openPaddleCheckout` 还会二次拉取绕过 live 闸）；同步 Worker CSP 移除 `sandbox-cdn.paddle.com` 与 `test-api.creem.io`；Worker 会话 Cookie 恒 `Secure`。**端点无增删、错误码数量不变、8 语字典零改动**——v3.0（2026-10-24 D43 公开 AI Readability 检查：新增 `GET /api/public/ai-check`（公开信封 `{ok,error:{code}}`，落库限流 10 次/10 分钟/IP + 3000 次/天全局，5 分钟 Cache API 缓存）、错误码 40→43、`SCHEMA_VERSION` 2→3 新增 `ai_check_rate` 表、新增免费页 `/llms-txt-checker`（`.html` 301 到规范路径）——v2.9（2026-10-13 webhook 鲁棒性：`POST /api/creem/webhook` 响应语义收紧——**400 仅限验签失败**，验签通过后即使内部处理异常也返回 `200 ok`（此前内部异常同样返 400，会让 Creem 重试 5 次耗尽后**永久丢弃该事件**；触发场景＝DB 抖动导致 `updatePlan` 抛错）。同步改动：`server.js` 与 `src/cf-worker/api.js` 双路径同构；`grant()/revoke()` 内 `updatePlan` 加 try/catch，防单点失败中断后续记账步骤。**端点无增删、错误码数量不变**——v2.8（2026-10-13 迁移收尾：`/health` 新增 `payment{provider,creem_ready}` 回归守卫字段——背景：Fly→Cloudflare 迁移漏搬 Creem 密钥致主通道静默失效两周无人察觉；**端点无增删**——v2.7：2026-10-05 `/health` 新增 `last_check_at`——v2.6：2026-09-29 出海获客前置：新增邮件订阅列表 waitlist 4 端点 + 2 错误码 + 8 语 wl.* 字典键——v2.5：2026-09-23 P1/P2 稳定性：探针改增量取数 + 总并发上限、启动期 DDL 改版本化迁移、数据保留清理、对比页渲染缓存；**端点无增删、错误码仍 37 个、8 语字典零改动**——v2.4 为 P0-2「全局异常兜底与 5xx 语义」；v2.3：2026-09-16 P1-11：未匹配 `/api/*` 统一 JSON 兜底，错误码 36→37；v2.2：安全响应头加固 P1-10；v2.1 更正：删除从未实现的 `GET /api/monitors/:id`，此前 v2.0 新增 SEO 对比页路由 `/compare/uptimerobot` 与 7 语路径）
+> **最后更新**：2026-11-26（P0-1：`GET /api/paddle-config` 托管侧 fail-closed，新增 `available` 字段；同批修复 Worker 会话 Cookie 恒 `Secure`。P1-5/P1-9：法律页/认证页无扩展名路由 + 统一 404，见 §8.3）
 > **关联代码**：`server.js`（路由，共 84 个端点）、`src/cf-worker/public-ai.js`（公开 AI Readability 检查端点，D43 新增，计入后 85 个端点）、`src/monitors.js`（检查引擎）、`src/alerts.js`（告警）、`src/plans.js`（套餐门禁 / 数量上限单一源）、`src/auth.js`（认证）、`src/email.js`（邮件）；多区域探针另有 `src/worker.js`（`GET /health`、`POST /probe`，独立服务不计入上表）；**Cloudflare 迁移新增 `src/cf-worker/index.js`（Worker 入口，ADR-0001）——迁移期 `/health` 与 `/api/*` 将由 Fly 版与 Worker 版并行提供，端点契约与本文档一致，全部端点迁移完成前 Worker 版仅做预览验证，不接生产流量**
 >
 > **2026-09-19 探针可靠性**：本地检查与多区域 `/probe` 均经 `runLocalCheckRetry` 执行——单次检查遇超时 / 网络抖动类错误会重试一次（间隔 1.5s）后再判定 down，消除东京探针偶发抖动造成的假故障；单点 HTTP/Keyword 超时从硬编码 10s 提至 15s（可经 `CHECK_TIMEOUT_MS` 环境变量调参，无需重新部署）。
@@ -871,6 +871,25 @@ Creem 订阅事件通知（双轨收款启用时）。`creem-signature` 头 = HM
 ▸ **白名单映射**：`src/cf-worker/pages.js` 的 `BLOG_PAGES` 与 `server.js` 同名常量逐条对应，不用动态 `:slug` 读任意文件；Worker 侧未匹配的 `/blog/*` 显式 `c.notFound()`（404），自托管侧落到 `express.static` 的 404，两条路径都不会把未知 slug 兜成 200。
 ▸ **`run_worker_first`**：`wrangler.jsonc` 增加 `/blog`、`/blog/*`、`/ai-readability`、`/ai-readability.html`，否则静态层会抢先处理 `/blog.html` 的别名请求。
 ▸ **回归**：`node tools/test-blog-pages.mjs`（本地静态 643 条）与 `node tools/test-blog-pages.mjs --url https://pingory.com`（部署后线上断言，含 301、404 与内容页响应头）。
+
+### 8.3 法律页/认证页的无扩展名路由与统一 404（P1-5 / P1-9，2026-11-26）
+
+`html_handling: "none"` 不做扩展名补全，导致 `/privacy`、`/terms`、`/refund`、`/signin`、`/signup` 这类无扩展名请求在静态层直接 404。Worker 侧新增 `FLAT_PAGES` 映射（`src/cf-worker/pages.js`）：
+
+| 方法 | 路径 | 说明 |
+|---|---|---|
+| GET | `/privacy`、`/terms`、`/refund` | 200，直出同名 `.html`；canonical 指向无扩展名版本 |
+| GET | `/signin`、`/signup`、`/reset-password` | 200，同上；两页带 `noindex, follow` |
+| GET | `/privacy/`、`/terms/`、`/refund/`、`/signin/`、`/signup/`、`/reset-password/` | **301** → 无扩展名版本 |
+| GET | `/index.html` | **301** → `/`（站内无指向它的内链） |
+| GET | `/pricing`、`/pricing/` | **301** → `/#plans`（方案区锚点，无独立定价页） |
+| GET | `/docs`、`/docs/` | **301** → `https://github.com/martincaoyi/pingory#readme`（自托管文档唯一来源） |
+| GET | `/status/<slug>` | 200，向 `status.html` 的 `<!--STATUS_HEAD-->` 注入该 slug 的 canonical 与 `og:url` |
+| 任意 | 未匹配路径 | **404** + `public/404.html`；`/api/*` 仍返回 `{"error":"not_found"}` |
+
+▸ **取舍（有意为之）**：`.html` 版本保留 200，不做 301。站内共 86 处内链仍指向 `.html`（signup 21、signin 19、refund 16、terms 15、privacy 15），全量改链的回归风险高于收益；改由各页 `<link rel="canonical">` 指认无扩展名版本，重复内容交给搜索引擎合并。
+▸ **`run_worker_first`**：`wrangler.jsonc` 显式加入上述无扩展名路径（含尾斜杠变体），否则请求根本进不到 Worker。
+▸ **验收**：`curl -o /dev/null -w "%{http_code}"` 逐个打点；`/pricing` 与 `/docs` 必须是 301 且 `Location` 正确；未知路径必须是 404 且 body 含 `404`。
 
 ---
 

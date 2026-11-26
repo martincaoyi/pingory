@@ -15,7 +15,10 @@
     // 且该重定向发生在边缘静态层、先于 run_worker_first，导致隐私页多一跳 307）。
     // 已实证：ASSETS 绑定 fetch 不吃此重定向（/status.html 经绑定 200 直出），Worker 路径行为不变。
     "html_handling": "none",
-    "run_worker_first": ["/", "/index.html", "/privacy.html", "/api/*", "/status/*", "/compare/*", "/vs/*", "/health", "/compare-uptimerobot.html", "/compare-betterstack.html", "/compare-pingdom.html", "/llms-txt-checker", "/llms-txt-checker.html", "/blog", "/blog.html", "/blog/*", "/ai-readability", "/ai-readability.html"]
+    // P1-5（2026-11-26）：法律页/认证页的无扩展名路由由 Worker 接管。html_handling:"none"
+    // 不做扩展名补全，静态层对 /privacy 这类请求只会 404，必须显式放进 run_worker_first
+    // 才会进 Worker 的 FLAT_PAGES 映射。带尾斜杠的变体一并列入，由 Worker 301 归一。
+    "run_worker_first": ["/", "/index.html", "/privacy.html", "/privacy", "/privacy/", "/terms", "/terms/", "/refund", "/refund/", "/signin", "/signin/", "/signup", "/signup/", "/reset-password", "/reset-password/", "/pricing", "/pricing/", "/docs", "/docs/", "/api/*", "/status/*", "/compare/*", "/vs/*", "/health", "/compare-uptimerobot.html", "/compare-betterstack.html", "/compare-pingdom.html", "/llms-txt-checker", "/llms-txt-checker.html", "/blog", "/blog.html", "/blog/*", "/ai-readability", "/ai-readability.html"]
   },
   // Hyperdrive：id 已回填（pingory-db，创建于 Cloudflare 预览部署阶段）
   "hyperdrive": [

@@ -23,6 +23,19 @@ const CMP_PAGES = {
   pingdom:     { path: '/compare/pingdom',     template: '/compare-pingdom.html' },
 };
 // B1/B2 内容集群（D45 / D47）：规范路径 → public/ 下的静态文件。显式白名单。
+// P1-5（2026-11-26）：法律页与认证页此前只有 .html 形态，/privacy、/terms 等无扩展名
+// 请求直接 404（html_handling:"none" 不做扩展名补全）。这里补无扩展名路由。
+// 取舍：.html 版保留 200 不 301——站内 86 处内链仍指向 .html，全量改链的收益低于
+// 改动风险；由各页 <link rel="canonical"> 指认无扩展名版本，重复内容交给搜索引擎合并。
+const FLAT_PAGES = {
+  '/privacy':        '/privacy.html',
+  '/terms':          '/terms.html',
+  '/refund':         '/refund.html',
+  '/signin':         '/signin.html',
+  '/signup':         '/signup.html',
+  '/reset-password': '/reset-password.html',
+};
+
 const BLOG_PAGES = {
   '/blog/what-is-llms-txt':          '/blog/what-is-llms-txt.html',
   '/blog/ai-crawlers-list':          '/blog/ai-crawlers-list.html',
@@ -166,7 +179,13 @@ export function registerPageRoutes(app) {
     // html_handling:"none" 下 ASSETS 不再做 "/"→index.html 解析，必须显式取文件（Worker 模式专属路径，
     // Fly 的 express.static 自带 index 解析不受影响）
     if (new URL(c.req.url).pathname === '/') {
-      return c.env.ASSETS.fetch(new URL('/index.html', c.req.url));
+      const res = await c.env.ASSETS.fetch(new URL('/index.html', c.req.url));
+      // P1-8：首页原先继承 ASSETS 的 `public, max-age=0, must-revalidate`，
+      // 每个访客（和每个爬虫）都要回源验一次，白付一个 RTT。首页内容只在部署时变，
+      // 所以浏览器仍不缓存（max-age=0），但允许边缘缓存 1 小时并 stale-while-revalidate。
+      const out = new Response(res.body, res);
+      out.headers.set('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
+      return out;
     }
     return c.env.ASSETS.fetch(c.req.raw);
   });
@@ -184,7 +203,20 @@ export function registerPageRoutes(app) {
   }
 
   // 公开状态页 HTML（G5/G7，无需登录；slug 不存在也返回壳页面，由前端按数据接口渲染）
-  app.get('/status/:slug', (c) => c.env.ASSETS.fetch(new URL('/status.html', c.req.url)));
+  // P1-5：每个 slug 共用同一份 status.html，不注入 canonical 的话搜索引擎看到的是一堆
+  // 完全相同、且与裸 /status.html 也相同的文档。这里按 slug 注入规范化地址。
+  app.get('/status/:slug', async (c) => {
+    const slug = String(c.req.param('slug') || '').trim();
+    const res = await c.env.ASSETS.fetch(new URL('/status.html', c.req.url));
+    if (!res.ok || !/^[A-Za-z0-9_-]{1,64}$/.test(slug)) return res;
+    const canonical = 'https://pingory.com/status/' + slug;
+    const html = (await res.text()).replace(
+      '<!--STATUS_HEAD-->',
+      '<link rel="canonical" href="' + canonical + '">\n'
+      + '  <meta property="og:url" content="' + canonical + '">'
+    );
+    return new Response(html, { status: 200, headers: res.headers });
+  });
 
   // llms.txt 检查器（D43）——英文规范路由 + .html 301，避免重复内容。
   // 静态文件本身在 public/llms-txt-checker.html，由 ASSETS 绑定直出（不经过模板渲染）。
@@ -208,15 +240,33 @@ export function registerPageRoutes(app) {
   app.get('/ai-readability', (c) => serveContentAsset(c, '/ai-readability.html'));
   app.get('/ai-readability/', (c) => c.redirect('/ai-readability', 301));
   app.get('/ai-readability.html', (c) => c.redirect('/ai-readability', 301));
+
+  // P1-5：法律页 / 认证页的无扩展名规范路由（.html 版保持 200，见 FLAT_PAGES 注释）
+  for (const [path, asset] of Object.entries(FLAT_PAGES)) {
+    app.get(path, (c) => serveContentAsset(c, asset));
+    app.get(path + '/', (c) => c.redirect(path, 301));
+  }
+
+  // P1-5：/index.html 与 / 是同一份内容，规范地址只能是其中一个。站内无指向
+  // /index.html 的内链，直接 301 到 / 即可。
+  app.get('/index.html', (c) => c.redirect('/', 301));
+
+  // P1-5：报告指出的两个"有需求但无页面"的路径。
+  // /pricing 落到首页方案区（该区已有 id="plans"，见 index.html）；
+  // /docs 无独立文档站，对外唯一文档是仓库 README，直接指过去而不是留 404。
+  app.get('/pricing', (c) => c.redirect('/#plans', 301));
+  app.get('/pricing/', (c) => c.redirect('/#plans', 301));
+  app.get('/docs', (c) => c.redirect('https://github.com/martincaoyi/pingory#readme', 301));
+  app.get('/docs/', (c) => c.redirect('https://github.com/martincaoyi/pingory#readme', 301));
 }
 
 function hostnameSafe(c) {
   return (new URL(c.req.url).hostname || '').toLowerCase();
 }
 
-// 非白名单语言：与 Express 版 next() 落到静态/404 的行为一致——交还 ASSETS 兜底
+// 非白名单语言：交回全局 notFound（自定义 404 页，见 index.js serveNotFound）
 function notFoundAsset(c) {
-  return c.env.ASSETS.fetch(c.req.raw);
+  return c.notFound();
 }
 
 async function sendComparePage(c, slug, lang) {
