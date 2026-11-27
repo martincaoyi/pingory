@@ -504,6 +504,8 @@ app.post(
         return 'monthly';
       };
 
+      let writeFailed = false;
+
       switch (event.event_type) {
         case 'subscription.created':
         case 'subscription.activated':
@@ -519,9 +521,12 @@ app.post(
           if (customerEmail && plan) {
             const u = await getUserByEmail(customerEmail);
             if (u) {
-              await updatePlan(u.id, plan, { customerId: custId, subscriptionId: subId });
-              recordUserEvent({ userId: u.id, eventType: 'plan_upgrade', metadata: { provider: 'paddle', plan }, req: null });
-              console.log(`[webhook] 用户 ${u.email} 升级到 ${plan}`);
+              try { await updatePlan(u.id, plan, { customerId: custId, subscriptionId: subId }); }
+              catch (e) { console.error('[webhook] updatePlan 失败（继续记账，由 writeFailed 触发 503 重投）:', e.message); writeFailed = true; }
+              if (!writeFailed) {
+                recordUserEvent({ userId: u.id, eventType: 'plan_upgrade', metadata: { provider: 'paddle', plan }, req: null });
+                console.log(`[webhook] 用户 ${u.email} 升级到 ${plan}`);
+              }
               // 推荐提成：被推荐人付费转化后，给推荐人记 10% 提成（幂等，仅 pending 记一次）
               try {
                 const priceObj = event.data?.items?.[0]?.price;
@@ -555,9 +560,12 @@ app.post(
           if (customerEmail) {
             const u = await getUserByEmail(customerEmail);
             if (u) {
-              await updatePlan(u.id, 'free', { customerId: custId, subscriptionId: null });
-              recordUserEvent({ userId: u.id, eventType: 'plan_downgrade', metadata: { provider: 'paddle', plan: 'free' }, req: null });
-              console.log(`[webhook] 用户 ${u.email} 降回 free`);
+              try { await updatePlan(u.id, 'free', { customerId: custId, subscriptionId: null }); }
+              catch (e) { console.error('[webhook] updatePlan 失败（继续记账，由 writeFailed 触发 503 重投）:', e.message); writeFailed = true; }
+              if (!writeFailed) {
+                recordUserEvent({ userId: u.id, eventType: 'plan_downgrade', metadata: { provider: 'paddle', plan: 'free' }, req: null });
+                console.log(`[webhook] 用户 ${u.email} 降回 free`);
+              }
               // 方案C：记一笔 churn 标记（金额 0；providerEventId 带 :cancel 后缀避免与订阅创建事件去重重疊）
               try {
                 await recordBillingEvent({
@@ -598,6 +606,10 @@ app.post(
           break;
       }
 
+      if (writeFailed) {
+        console.error('[webhook] 状态写入失败，返回 503 请求重投:', event.event_type, subId);
+        return res.status(503).json({ error: 'write_failed', ep: {} });
+      }
       res.status(200).send('ok');
     } catch (err) {
       console.error('[webhook] 处理失败:', err.message);
@@ -732,8 +744,10 @@ app.post('/api/creem/webhook', express.raw({ type: '*/*' }), async (req, res) =>
       // 不能再吞错：updatePlan 失败若仍返回 200，上游不会重投 ⇒「钱收了、plan 没升」永久卡死。
       try { await updatePlan(u.id, plan, { customerId: custId, subscriptionId: subId }); }
       catch (e) { console.error('[creem webhook] updatePlan 失败（继续记账，由 writeFailed 触发 503 重投）:', e.message); writeFailed = true; }
-      recordUserEvent({ userId: u.id, eventType: 'plan_upgrade', metadata: { provider: 'creem', plan, cycle }, req: null });
-      console.log('[creem webhook] 用户', u.email, '升级到', plan);
+      if (!writeFailed) {
+        recordUserEvent({ userId: u.id, eventType: 'plan_upgrade', metadata: { provider: 'creem', plan, cycle }, req: null });
+        console.log('[creem webhook] 用户', u.email, '升级到', plan);
+      }
       try {
         if (doCommission && amount > 0) {
           const commission = Math.round(amount * 0.1);
@@ -749,8 +763,10 @@ app.post('/api/creem/webhook', express.raw({ type: '*/*' }), async (req, res) =>
       if (!u) return;
       try { await updatePlan(u.id, 'free', { customerId: custId, subscriptionId: null }); }
       catch (e) { console.error('[creem webhook] updatePlan 失败（继续记账，由 writeFailed 触发 503 重投）:', e.message); writeFailed = true; }
-      recordUserEvent({ userId: u.id, eventType: 'plan_downgrade', metadata: { provider: 'creem', plan: 'free' }, req: null });
-      console.log('[creem webhook] 用户', u.email, '降回 free');
+      if (!writeFailed) {
+        recordUserEvent({ userId: u.id, eventType: 'plan_downgrade', metadata: { provider: 'creem', plan: 'free' }, req: null });
+        console.log('[creem webhook] 用户', u.email, '降回 free');
+      }
       try {
         await recordBillingEvent({ userId: u.id, provider: 'creem', eventType: 'subscription_canceled', plan: 'free', billingCycle: cycle, amountCents: 0, currency, providerEventId: (subId || '') + ':cancel' });
       } catch (be) { console.error('[creem webhook] 账单账本失败:', be.message); }
