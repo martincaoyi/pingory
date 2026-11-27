@@ -707,7 +707,7 @@ app.post('/api/creem/webhook', express.raw({ type: '*/*' }), async (req, res) =>
       if (!u || !plan) return;
       // 不能再吞错：updatePlan 失败若仍返回 200，上游不会重投 ⇒「钱收了、plan 没升」永久卡死。
       try { await updatePlan(u.id, plan, { customerId: custId, subscriptionId: subId }); }
-      catch (e) { console.error('[creem webhook] updatePlan 失败:', e.message); writeFailed = true; return; }
+      catch (e) { console.error('[creem webhook] updatePlan 失败（继续记账，由 writeFailed 触发 503 重投）:', e.message); writeFailed = true; }
       recordUserEvent({ userId: u.id, eventType: 'plan_upgrade', metadata: { provider: 'creem', plan, cycle }, req: null });
       console.log('[creem webhook] 用户', u.email, '升级到', plan);
       try {
@@ -724,7 +724,7 @@ app.post('/api/creem/webhook', express.raw({ type: '*/*' }), async (req, res) =>
     const revoke = async () => {
       if (!u) return;
       try { await updatePlan(u.id, 'free', { customerId: custId, subscriptionId: null }); }
-      catch (e) { console.error('[creem webhook] updatePlan 失败:', e.message); writeFailed = true; return; }
+      catch (e) { console.error('[creem webhook] updatePlan 失败（继续记账，由 writeFailed 触发 503 重投）:', e.message); writeFailed = true; }
       recordUserEvent({ userId: u.id, eventType: 'plan_downgrade', metadata: { provider: 'creem', plan: 'free' }, req: null });
       console.log('[creem webhook] 用户', u.email, '降回 free');
       try {
@@ -1366,7 +1366,14 @@ app.get('/api/status-page', async (req, res) => {
 });
 
 // 公开状态页 HTML（G5/G7，无需登录）
+// 2026-11-27 与 Worker 对齐：非法 slug 返回 404（此前一律出模板壳 200，是软 404）；
+// 尾斜杠 301 归一（Express 非严格路由下 /status/x/ 也会命中本 handler，需用 req.path 区分）。
 app.get('/status/:slug', (req, res) => {
+  const slug = String(req.params.slug || '').trim();
+  if (!/^[A-Za-z0-9_-]{1,64}$/.test(slug)) {
+    return res.status(404).sendFile('404.html', { root: 'public' });
+  }
+  if (req.path.endsWith('/')) return res.redirect(301, '/status/' + slug);
   res.sendFile('status.html', { root: 'public' });
 });
 
