@@ -404,6 +404,30 @@ app.get('/ai-readability', (req, res) => (req.path.endsWith('/')
   ? res.redirect(301, '/ai-readability')
   : sendContentFile(res, 'ai-readability.html')));
 
+// 状态页模板读取（按 mtime 失效缓存，与对比页 cmpRender 同一惯例）。
+// 2026-11-27：Express 侧此前直接 sendFile('status.html')，既无 canonical 也无 noindex，
+// 结果每个 /status/<slug> 与裸 /status.html 的 HTML 完全同文，自托管用户的搜索结果里
+// 会是一堆重复文档。Worker 侧（P1-5）早已按 slug 注入 canonical，这里补齐同构。
+let statusTpl = { html: '', mtime: -1 };
+function statusTemplate() {
+  const file = path.join('public', 'status.html');
+  let mtime = 0;
+  try { mtime = fs.statSync(file).mtimeMs; } catch { mtime = 0; }
+  if (statusTpl.mtime !== mtime) {
+    statusTpl = { html: fs.readFileSync(file, 'utf8'), mtime };
+  }
+  return statusTpl.html;
+}
+
+// 裸 /status.html 是模板壳（无 slug，前端拿不到具体页面数据），不该被索引。
+// 必须注册在 express.static 之前，否则静态层先命中、注入不到。
+app.get('/status.html', (req, res, next) => {
+  try {
+    const html = statusTemplate().replace('<!--STATUS_HEAD-->', '<meta name="robots" content="noindex, follow">');
+    res.type('html').send(html);
+  } catch (e) { next(e); }
+});
+
 // ===== /admin.html 门禁（与 Worker 侧同语义，2026-11-27）=====
 // 未登录不让静态层直出后台壳（robots.txt 的 Disallow 不是访问控制）。
 // 数据本身仍由 /api/admin/* 鉴权；这里挡的是「匿名拿到 200 壳」。
@@ -1368,13 +1392,24 @@ app.get('/api/status-page', async (req, res) => {
 // 公开状态页 HTML（G5/G7，无需登录）
 // 2026-11-27 与 Worker 对齐：非法 slug 返回 404（此前一律出模板壳 200，是软 404）；
 // 尾斜杠 301 归一（Express 非严格路由下 /status/x/ 也会命中本 handler，需用 req.path 区分）。
-app.get('/status/:slug', (req, res) => {
+app.get('/status/:slug', (req, res, next) => {
   const slug = String(req.params.slug || '').trim();
   if (!/^[A-Za-z0-9_-]{1,64}$/.test(slug)) {
     return res.status(404).sendFile('404.html', { root: 'public' });
   }
   if (req.path.endsWith('/')) return res.redirect(301, '/status/' + slug);
-  res.sendFile('status.html', { root: 'public' });
+  // 按 slug 注入 canonical + og:url（与 Worker 侧同构）。域名取请求本身而非写死
+  // pingory.com——自托管实例跑在自己的域名上，写死会把 SEO 信号指去别人的站。
+  // slug 已过 [A-Za-z0-9_-] 校验，不需要再 encode。
+  try {
+    const canonical = req.protocol + '://' + req.get('host') + '/status/' + slug;
+    const html = statusTemplate().replace(
+      '<!--STATUS_HEAD-->',
+      '<link rel="canonical" href="' + canonical + '">\n'
+      + '  <meta property="og:url" content="' + canonical + '">'
+    );
+    res.type('html').send(html);
+  } catch (e) { next(e); }
 });
 
 // 私有状态页解锁（G7，公开）
