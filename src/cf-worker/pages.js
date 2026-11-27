@@ -188,7 +188,9 @@ export function registerPageRoutes(app) {
       out.headers.set('Cache-Control', 'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400');
       return out;
     }
-    return c.env.ASSETS.fetch(c.req.raw);
+    // 理论上不可达（本路由只匹配 '/'）；万一命中也必须走可变头复制，杜绝「原样透传
+    // ASSETS 响应 ⇒ headers immutable ⇒ 中间件写头抛错」这一族故障（P3 根因）。
+    return assetCopy(c, '/index.html');
   });
 
   // 三张对比页统一注册：英文规范路由 + /{lang} 变体 + 别名 301（避免重复内容，SEO）
@@ -219,7 +221,8 @@ export function registerPageRoutes(app) {
   app.get('/status/:slug', async (c) => {
     const slug = String(c.req.param('slug') || '').trim();
     const res = await c.env.ASSETS.fetch(new URL('/status.html', c.req.url));
-    if (!res.ok || !/^[A-Za-z0-9_-]{1,64}$/.test(slug)) return copyRes(res);
+    // 非法 slug 与 /status/:slug/ 同语义：404（此前返回无 canonical 的模板壳 200，是软 404）。
+    if (!res.ok || !/^[A-Za-z0-9_-]{1,64}$/.test(slug)) return notFoundAsset(c);
     const canonical = 'https://pingory.com/status/' + slug;
     const html = (await res.text()).replace(
       '<!--STATUS_HEAD-->',

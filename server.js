@@ -325,7 +325,7 @@ app.use(session({
   cookie: {
     httpOnly: true,
     sameSite: 'lax',
-    secure: process.env.PADDLE_ENVIRONMENT === 'live' || process.env.NODE_ENV === 'production',
+    secure: 'auto', // 按连接协议自动（HTTPS/反代 ⇒ Secure；本地 http 开发不下发会话的问题不复存在）。2026-11-27：原绑 PADDLE_ENVIRONMENT/NODE_ENV 与 Worker 侧 P0-2 同病——自托管侧未配这些变量时 secure 恒 false。
     maxAge: 7 * 24 * 60 * 60 * 1000, // 7 天
   },
 }));
@@ -403,6 +403,14 @@ app.get('/ai-readability.html', (_req, res) => res.redirect(301, '/ai-readabilit
 app.get('/ai-readability', (req, res) => (req.path.endsWith('/')
   ? res.redirect(301, '/ai-readability')
   : sendContentFile(res, 'ai-readability.html')));
+
+// ===== /admin.html 门禁（与 Worker 侧同语义，2026-11-27）=====
+// 未登录不让静态层直出后台壳（robots.txt 的 Disallow 不是访问控制）。
+// 数据本身仍由 /api/admin/* 鉴权；这里挡的是「匿名拿到 200 壳」。
+app.get('/admin.html', (req, res, next) => {
+  if (req.session && req.session.userId) return next();
+  return res.redirect(302, '/signin');
+});
 
 // ===== 静态托管前端 =====
 app.use(express.static('public'));
@@ -693,10 +701,13 @@ app.post('/api/creem/webhook', express.raw({ type: '*/*' }), async (req, res) =>
     // 首条之后的金额全部被 ON CONFLICT DO NOTHING 吞掉。
     const evtId = event.id || (subId ? subId + ':' + eventType : null);
 
+    // 写库失败必须让上游重投（2026-11-26 统一失败语义，与 Worker 同构）。
+    let writeFailed = false;
     const grant = async (doCommission) => {
       if (!u || !plan) return;
       // 不能再吞错：updatePlan 失败若仍返回 200，上游不会重投 ⇒「钱收了、plan 没升」永久卡死。
-      await updatePlan(u.id, plan, { customerId: custId, subscriptionId: subId });
+      try { await updatePlan(u.id, plan, { customerId: custId, subscriptionId: subId }); }
+      catch (e) { console.error('[creem webhook] updatePlan 失败:', e.message); writeFailed = true; return; }
       recordUserEvent({ userId: u.id, eventType: 'plan_upgrade', metadata: { provider: 'creem', plan, cycle }, req: null });
       console.log('[creem webhook] 用户', u.email, '升级到', plan);
       try {
@@ -712,7 +723,8 @@ app.post('/api/creem/webhook', express.raw({ type: '*/*' }), async (req, res) =>
     };
     const revoke = async () => {
       if (!u) return;
-      await updatePlan(u.id, 'free', { customerId: custId, subscriptionId: null });
+      try { await updatePlan(u.id, 'free', { customerId: custId, subscriptionId: null }); }
+      catch (e) { console.error('[creem webhook] updatePlan 失败:', e.message); writeFailed = true; return; }
       recordUserEvent({ userId: u.id, eventType: 'plan_downgrade', metadata: { provider: 'creem', plan: 'free' }, req: null });
       console.log('[creem webhook] 用户', u.email, '降回 free');
       try {
@@ -749,10 +761,15 @@ app.post('/api/creem/webhook', express.raw({ type: '*/*' }), async (req, res) =>
         break;
       default: break;
     }
+    if (writeFailed) {
+      // 返回 503（不是 200）让 Creem 重投：幂等键=event.id，重投不会重复记账/重复发提成。
+      console.error('[creem webhook] 状态写入失败，返回 503 请求重投:', eventType, evtId);
+      return res.status(503).json({ error: 'write_failed', ep: {} });
+    }
   } catch (err) {
-    // 返回 500 让 Creem 重投（此前一律 200，失败事件永久丢失）
-    console.error('[creem webhook] 处理失败，返回 500 触发上游重试:', err && err.message);
-    return res.status(500).send('error');
+    // 验签已通过 ⇒ 这是「投递内容我方处理不了」，返回 503 让上游重试而不是静默吞掉。
+    console.error('[creem webhook] 处理异常，返回 503 请求重投:', err && err.message, err && err.stack);
+    return res.status(503).json({ error: 'server_error', ep: {} });
   }
   return res.status(200).send('ok');
 });
@@ -1362,7 +1379,7 @@ app.post('/api/status/:slug/unlock', async (req, res) => {
     const { password } = req.body || {};
     const ok = await verifyPagePassword(password || '', auth.passwordHash);
     if (!ok) return res.status(401).json(apiErr(E.WRONG_PASSWORD));
-    res.cookie('pingory_sp', `${slug}|${statusPageToken(slug)}`, { httpOnly: true, sameSite: 'lax', maxAge: 7 * 86400 * 1000 });
+    res.cookie('pingory_sp', `${slug}|${statusPageToken(slug)}`, { httpOnly: true, sameSite: 'lax', secure: req.secure, maxAge: 7 * 86400 * 1000 }); // secure 按协议自动（trust proxy 已配）
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json(apiErr(E.SERVER_ERROR, { msg: err.message }));
@@ -1378,7 +1395,7 @@ app.post('/api/status-page/unlock', async (req, res) => {
     const { password } = req.body || {};
     const ok = await verifyPagePassword(password || '', auth.passwordHash);
     if (!ok) return res.status(401).json(apiErr(E.WRONG_PASSWORD));
-    res.cookie('pingory_sp', `${host}|${statusPageToken(host)}`, { httpOnly: true, sameSite: 'lax', maxAge: 7 * 86400 * 1000 });
+    res.cookie('pingory_sp', `${host}|${statusPageToken(host)}`, { httpOnly: true, sameSite: 'lax', secure: req.secure, maxAge: 7 * 86400 * 1000 }); // secure 按协议自动（trust proxy 已配）
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json(apiErr(E.SERVER_ERROR, { msg: err.message }));

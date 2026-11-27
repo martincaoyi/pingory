@@ -370,7 +370,8 @@ export function registerApiRoutes(app) {
       console.error('[creem webhook] 验签失败', { received: String(signature || '').slice(0, 24), computed: computed.slice(0, 24), ct: c.req.header('content-type'), bodyLen: rawBody.length, hasSecret: !!secret });
       return c.text('invalid signature', 400);
     }
-    // ② 验签通过后：内部处理异常只记日志、仍返回 200（避免「DB 抖动 → 400 → 上游反复重试直至耗尽」）
+    // ② 验签通过后：处理失败不再吞成 200——updatePlan 失败返回 503 write_failed、
+    // 其它异常返回 503 server_error，让上游重投（幂等键 = event.id，重投安全）。
     try {
       const event = JSON.parse(rawBody);
       const eventType = event.event_type || event.eventType;
