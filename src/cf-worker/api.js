@@ -235,8 +235,6 @@ export function registerApiRoutes(app) {
         return 'monthly';
       };
 
-      let writeFailed = false;
-
       switch (event.event_type) {
         case 'subscription.created':
         case 'subscription.activated':
@@ -245,12 +243,9 @@ export function registerApiRoutes(app) {
           if (customerEmail && plan) {
             const u = await getUserByEmail(customerEmail);
             if (u) {
-              try { await updatePlan(u.id, plan, { customerId: custId, subscriptionId: subId }); }
-              catch (e) { console.error('[webhook] updatePlan 失败:', e.message); writeFailed = true; }
-              if (!writeFailed) {
-                recordUserEvent({ userId: u.id, eventType: 'plan_upgrade', metadata: { provider: 'paddle', plan }, req: null });
-                console.log(`[webhook] 用户 ${u.email} 升级到 ${plan}`);
-              }
+              await updatePlan(u.id, plan, { customerId: custId, subscriptionId: subId });
+              recordUserEvent({ userId: u.id, eventType: 'plan_upgrade', metadata: { provider: 'paddle', plan }, req: null });
+              console.log(`[webhook] 用户 ${u.email} 升级到 ${plan}`);
               try {
                 const priceObj = event.data?.items?.[0]?.price;
                 const amount = Number(priceObj?.unit_price?.amount || 0);
@@ -282,12 +277,9 @@ export function registerApiRoutes(app) {
           if (customerEmail) {
             const u = await getUserByEmail(customerEmail);
             if (u) {
-              try { await updatePlan(u.id, 'free', { customerId: custId, subscriptionId: null }); }
-              catch (e) { console.error('[webhook] updatePlan 失败:', e.message); writeFailed = true; }
-              if (!writeFailed) {
-                recordUserEvent({ userId: u.id, eventType: 'plan_downgrade', metadata: { provider: 'paddle', plan: 'free' }, req: null });
-                console.log(`[webhook] 用户 ${u.email} 降回 free`);
-              }
+              await updatePlan(u.id, 'free', { customerId: custId, subscriptionId: null });
+              recordUserEvent({ userId: u.id, eventType: 'plan_downgrade', metadata: { provider: 'paddle', plan: 'free' }, req: null });
+              console.log(`[webhook] 用户 ${u.email} 降回 free`);
               try {
                 await recordBillingEvent({
                   userId: u.id, provider: 'paddle', eventType: 'subscription_canceled',
@@ -324,10 +316,6 @@ export function registerApiRoutes(app) {
         }
         default:
           break;
-      }
-      if (writeFailed) {
-        console.error('[webhook] 状态写入失败，返回 503 请求重投:', event.event_type, subId);
-        return c.json({ error: 'write_failed', ep: {} }, 503);
       }
       return c.text('ok', 200);
     } catch (err) {
