@@ -910,6 +910,14 @@ app.post('/api/auth/logout', (req, res) => {
 // ===== Google / GitHub OAuth 登录（#287）=====
 // 手动 OAuth2（不引入 passport）。client id/secret 走环境变量；回调 base 用 APP_URL。
 function oauthBase() { return (process.env.APP_URL || 'https://pingory.com').replace(/\/$/, ''); }
+function safeOAuthNext(raw) {
+  if (typeof raw !== 'string' || !raw) return '';
+  if (raw.charAt(0) !== '/') return '';
+  if (raw.charAt(1) === '/') return '';
+  if (raw.indexOf('\\') !== -1) return '';
+  if (/^\/\s*[a-z]+:/i.test(raw)) return '';
+  return raw;
+}
 function oauthStartUrl(provider, state) {
   const base = oauthBase();
   // state 必须 URL 编码：旧实现直接拼 'ref:'+ref，ref 可注入额外查询参数（登录 CSRF 的入口）
@@ -937,6 +945,8 @@ app.get('/api/auth/oauth/:provider/start', (req, res) => {
   req.session.oauthRef = ref;
   const url = oauthStartUrl(provider, state);
   if (!url) return res.status(400).send('OAuth not configured for ' + provider);
+  const nextRaw = typeof req.query.next === 'string' ? req.query.next : '';
+  req.session.oauthNext = safeOAuthNext(nextRaw);
   req.session.save(() => res.redirect(url));
 });
 // 回调统一校验 state（一次性）。失败直接回登录页，不继续换 token。
@@ -952,6 +962,8 @@ async function oauthFinish(req, res, email, name, provider) {
     if (!email) return res.redirect('/signin.html?err=noemail');
     const ref = req.session.oauthRef || '';
     req.session.oauthRef = null;
+    const next = safeOAuthNext(req.session.oauthNext || '');
+    req.session.oauthNext = null;
     const existed = !!(await getUserByEmail(email));
     let user = await getUserByEmail(email);
     if (!user) user = await createOAuthUser(email, name, ref);
@@ -960,7 +972,7 @@ async function oauthFinish(req, res, email, name, provider) {
     req.session.userId = user.id;
     await new Promise((r) => req.session.save(r));
     recordUserEvent({ userId: user.id, eventType: existed ? 'user_login' : 'user_signup', metadata: { provider }, req });
-    res.redirect('/');
+    res.redirect(next || '/');
   } catch (e) {
     console.error('[oauth] finish 失败:', e.message);
     res.redirect('/signin.html?err=oauth_create');

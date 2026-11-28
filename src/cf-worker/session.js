@@ -104,6 +104,8 @@ export function sessionMiddleware() {
       get id() { return currentSid; },
       get userId() { return (data && data.userId) || null; },
       set userId(v) { data = { ...(data || {}), userId: v }; },
+      get oauthNext() { return (data && data.oauthNext) || ''; },
+      set oauthNext(v) { data = { ...(data || {}), oauthNext: v }; },
       // 显式落库后设置 cookie——路由侧 await save() 完成再回包（与 server.js 行为对齐）
       async save() {
         if (destroyed) return;

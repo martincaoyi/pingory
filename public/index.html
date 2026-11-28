@@ -1328,9 +1328,18 @@ docker compose up -d</code></pre>
     let pollTimer = null;
     let currentPlan = 'free';
 
+    function authLinkNext() {
+      return encodeURIComponent(location.pathname + location.search);
+    }
+    function applyHeroAuthLinks() {
+      document.querySelectorAll('.hero-cta a[href="/signup.html"], .hero-cta a[href="/signin.html"]').forEach((a) => {
+        a.setAttribute('href', a.getAttribute('href') + '?next=' + authLinkNext());
+      });
+    }
     function renderTopnavLoggedOut() {
-      topnavRight.innerHTML = '<a class="topnav-login" href="/signin.html">' + t('nav.signin','Sign In') + '</a>'
-        + '<a class="topnav-login topnav-signup" href="/signup.html">' + t('nav.signup','Sign Up') + '</a>';
+      const nextQ = '?next=' + authLinkNext();
+      topnavRight.innerHTML = '<a class="topnav-login" href="/signin.html' + nextQ + '">' + t('nav.signin','Sign In') + '</a>'
+        + '<a class="topnav-login topnav-signup" href="/signup.html' + nextQ + '">' + t('nav.signup','Sign Up') + '</a>';
     }
     function renderTopnavLoggedIn(user) {
       topnavRight.innerHTML = `<span class="topnav-user">${escapeHtml(user.name || user.email)}</span>`;
@@ -2338,6 +2347,7 @@ docker compose up -d</code></pre>
     }
     // 初始化 i18n（G10）：先等翻译文件加载完成，再渲染动态面板，避免先出英文
     async function startApp(){
+      applyHeroAuthLinks();
       let saved='en'; try { saved = localStorage.getItem('pingory_lang')||'en'; } catch {}
       document.documentElement.lang = saved;
       await loadI18n(saved);

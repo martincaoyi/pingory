@@ -198,8 +198,13 @@
       document.querySelectorAll('.oauth-btn').forEach((b) => b.onclick = () => {
         let ref = '';
         try { ref = localStorage.getItem('pingory_ref') || ''; } catch {}
-        const q = ref ? ('?ref=' + encodeURIComponent(ref)) : '';
-        location.href = '/api/auth/oauth/' + b.dataset.prov + '/start' + q;
+        let nextRaw = null;
+        try { nextRaw = new URLSearchParams(location.search).get('next'); } catch {}
+        const q = [];
+        if (ref) q.push('ref=' + encodeURIComponent(ref));
+        const next = safeNextPath(nextRaw);
+        if (next !== '/') q.push('next=' + encodeURIComponent(next));
+        location.href = '/api/auth/oauth/' + b.dataset.prov + '/start' + (q.length ? ('?' + q.join('&')) : '');
       });
     })();
   </script>

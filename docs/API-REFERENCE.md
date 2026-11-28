@@ -371,14 +371,14 @@ Creem 订阅事件通知。签名用 `creem-signature` 头，HMAC-SHA256 原始 
 **响应 401** 未登录
 
 ### GET /api/auth/oauth/:provider/start
-发起 OAuth 社交登录。`provider` ∈ `google` | `github`。可选 `?ref=` 透传推荐码（写入 state，登录成功即绑定推荐关系）。
+发起 OAuth 社交登录。`provider` ∈ `google` | `github`。可选 `?ref=` 透传推荐码（写入 state，登录成功即绑定推荐关系）。可选 `?next=` 传入登录成功后的回跳路径（必须是以 `/` 开头的站内路径，由服务端白名单校验后写入 session，不放入 OAuth state；非法或空则忽略）。
 
 **响应 302** 重定向到对应 OAuth 授权页
 **响应 400** `OAuth not configured for <provider>`（该 provider 未配凭据时，不影响其他功能）
 
 ### GET /api/auth/oauth/google/callback
 ### GET /api/auth/oauth/github/callback
-OAuth 回调终点。用 code 换取 token 并获取邮箱，按邮箱找/建用户并登录；`state=ref:xxx` 时为新用户写入推荐来源。成功后重定向 `/`。
+OAuth 回调终点。用 code 换取 token 并获取邮箱，按邮箱找/建用户并登录；`state=ref:xxx` 时为新用户写入推荐来源。成功后重定向到 start 时写入 session 的安全 `next`（非法或缺失则回 `/`）。
 
 **失败重定向** `/signin.html?err=<code>`（2026-09-07 修正：原误跳 signup，已统一回登录页便于重试）。错误码：`google_code` / `gh_code`（授权被取消或未返回授权码）、`google_token` / `gh_token`（换取令牌失败，多为线上 client secret 未配置/不匹配）、`google_err` / `gh_err`（回调异常）、`noemail`（provider 未返回邮箱）、`oauth_create`（找/建用户失败）、`oauth`（其他）。前端 `signin.html` 读取 `?err=` 显示对应中文提示。
 > 注意：provider 凭据（`GOOGLE_CLIENT_ID/SECRET`、`GITHUB_CLIENT_ID/SECRET`）未配置时，`start` 返回 400，本回调不会被访问——功能优雅降级，不影响邮箱/密码登录。

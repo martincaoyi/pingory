@@ -120,6 +120,14 @@ function oauthStartUrl(provider, ref) {
   }
   return null;
 }
+function safeOAuthNext(raw) {
+  if (typeof raw !== 'string' || !raw) return '';
+  if (raw.charAt(0) !== '/') return '';
+  if (raw.charAt(1) === '/') return '';
+  if (raw.indexOf('\\') !== -1) return '';
+  if (/^\/\s*[a-z]+:/i.test(raw)) return '';
+  return raw;
+}
 async function oauthFinish(c, email, name, state, provider) {
   try {
     if (!email) return c.redirect('/signin.html?err=noemail');
@@ -128,10 +136,12 @@ async function oauthFinish(c, email, name, state, provider) {
     let user = await getUserByEmail(email);
     if (!user) user = await createOAuthUser(email, name, ref);
     const sess = c.get('session');
+    const next = safeOAuthNext(sess.oauthNext || '');
+    sess.oauthNext = '';
     sess.userId = user.id;
     await sess.save();
     recordUserEvent({ userId: user.id, eventType: existed ? 'user_login' : 'user_signup', metadata: { provider }, req: reqShim(c) });
-    return c.redirect('/');
+    return c.redirect(next || '/');
   } catch (e) {
     console.error('[oauth] finish 失败:', e.message);
     return c.redirect('/signin.html?err=oauth_create');
@@ -599,12 +609,16 @@ export function registerApiRoutes(app) {
   });
 
   // ===== OAuth =====
-  app.get('/api/auth/oauth/:provider/start', (c) => {
+  app.get('/api/auth/oauth/:provider/start', async (c) => {
     const provider = c.req.param('provider');
     const refRaw = c.req.query('ref');
     const ref = (typeof refRaw === 'string' && refRaw.trim()) ? refRaw.trim() : '';
     const url = oauthStartUrl(provider, ref);
     if (!url) return c.text('OAuth not configured for ' + provider, 400);
+    const nextRaw = c.req.query('next');
+    const sess = c.get('session');
+    sess.oauthNext = safeOAuthNext(nextRaw);
+    await sess.save();
     return c.redirect(url);
   });
 

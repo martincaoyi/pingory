@@ -129,6 +129,15 @@
         { link: '<a href="/signup.html">' + t('signin.altLink','Sign Up') + '</a>' });
     };
 
+    function safeNextPath(raw) {
+      if (typeof raw !== 'string' || !raw) return '/';
+      if (raw.charAt(0) !== '/') return '/';
+      if (raw.charAt(1) === '/') return '/';
+      if (raw.indexOf('\\') !== -1) return '/';
+      if (/^\/\s*[a-z]+:/i.test(raw)) return '/';
+      return raw;
+    }
+
     const form = document.getElementById('form');
     const msg = document.getElementById('msg');
     form.addEventListener('submit', async (e) => {
@@ -147,7 +156,9 @@
         });
         const data = await res.json();
         if (!res.ok) { msg.textContent = errMsg(data) || t('signin.failed', 'Sign in failed'); btn.disabled = false; return; }
-        location.href = '/';
+        let nextRaw = null;
+        try { nextRaw = new URLSearchParams(location.search).get('next'); } catch {}
+        location.href = safeNextPath(nextRaw);
       } catch (err) {
         msg.textContent = t('signin.network', 'Network error, please retry');
         btn.disabled = false;
@@ -195,8 +206,13 @@
       document.querySelectorAll('.oauth-btn').forEach((b) => b.onclick = () => {
         let ref = '';
         try { ref = localStorage.getItem('pingory_ref') || ''; } catch {}
-        const q = ref ? ('?ref=' + encodeURIComponent(ref)) : '';
-        location.href = '/api/auth/oauth/' + b.dataset.prov + '/start' + q;
+        let nextRaw = null;
+        try { nextRaw = new URLSearchParams(location.search).get('next'); } catch {}
+        const q = [];
+        if (ref) q.push('ref=' + encodeURIComponent(ref));
+        const next = safeNextPath(nextRaw);
+        if (next !== '/') q.push('next=' + encodeURIComponent(next));
+        location.href = '/api/auth/oauth/' + b.dataset.prov + '/start' + (q.length ? ('?' + q.join('&')) : '');
       });
     })();
   </script>
