@@ -1196,6 +1196,9 @@ docker compose up -d</code></pre>
     }
 
     let creemActive = false;
+    // D59：收款通道探测的就绪信号。resumeCheckout 必须等它，否则「通道未知」会被当成「不可用」。
+    let payReadyResolve;
+    const payReady = new Promise((r) => { payReadyResolve = r; });
 
     // ===== 收款通道初始化（2026-09-23 重构）=====
     // 生产主通道 = Creem；Paddle 为 dormant 备用，仅在 Creem 不可用时按需加载。
@@ -1255,6 +1258,8 @@ docker compose up -d</code></pre>
         catch (e) { console.warn('[pay] Paddle fallback unavailable (non-blocking):', e && e.message); }
       }
 
+      payReadyResolve();
+
       document.querySelectorAll('button[data-plan]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const plan = btn.dataset.plan;
@@ -1266,19 +1271,28 @@ docker compose up -d</code></pre>
         });
       });
 
-      (function resumeCheckout() {
-        const intent = readCheckoutIntent(location.search);
-        if (!intent) return;
-        try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
-        if (!creemActive) return;
-        setTimeout(function () {
-          try { openCreemCheckout(intent.plan, intent.annual); } catch (e) { console.warn('[pay] resume checkout failed', e && e.message); }
-        }, 0);
-      })();
     }
 
     // 初始化未完成只记日志：访客不该看到内部配置错误（付费入口自身有兜底提示）
     init().catch((e) => { console.warn('[init] landing init incomplete (non-blocking):', e && e.message); });
+
+    // D59：结账意向恢复。原实现挂在 init() 末尾，与 checkAuth() 竞速：地址栏参数先被清掉，
+    // 而 __currentUser 尚未写入，openCreemCheckout → ensureAuth 会把已登录用户送回注册页。
+    // 现改为只由 checkAuth() 成功分支调用；未登录时保留 query，等登录后再恢复。
+    let checkoutResumed = false;
+    async function resumeCheckout() {
+      if (checkoutResumed) return;
+      const intent = readCheckoutIntent(location.search);
+      if (!intent) return;
+      if (!window.__currentUser) return;   // 登录态未就绪：不动 URL，保留意向
+      checkoutResumed = true;
+      try { await payReady; } catch (e) {} // 等通道探测有结论，避免把「未知」当「不可用」
+      try { history.replaceState(null, '', location.pathname + location.hash); } catch (e) {}
+      if (!creemActive) return;            // 备用通道不自动拉起；意向已消费，避免刷新反复
+      setTimeout(function () {
+        try { openCreemCheckout(intent.plan, intent.annual); } catch (e) { console.warn('[pay] resume checkout failed', e && e.message); }
+      }, 0);
+    }
 
     // ===== FAQ 展开/折叠 =====
     document.querySelectorAll('.faq-q').forEach((q) => {
@@ -1846,6 +1860,7 @@ docker compose up -d</code></pre>
         showDash(data.user);
         loadMonitors();
         if (!pollTimer) pollTimer = setInterval(loadMonitors, 5000);
+        resumeCheckout().catch(function (e) { console.warn('[pay] resume checkout failed', e && e.message); });
       } else {
         showAuth();
       }
