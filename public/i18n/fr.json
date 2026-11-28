@@ -547,7 +547,7 @@
   "signup.passHint": "au moins 8 caractères",
   "signup.passShort": "Le mot de passe doit contenir au moins 8 caractères",
   "signup.sub": "Créez votre compte gratuit — 50 moniteurs, pas de carte de crédit.",
-  "signup.termsHint": "En vous inscrivant, vous acceptez de recevoir un email de vérification. Nous détestons aussi le spam.",
+  "signup.termsHint": "En créant un compte, vous acceptez nos Conditions d'utilisation et notre Politique de confidentialité. Nous enverrons un lien de vérification à votre e-mail.",
   "signup.title": "Inscription",
   "sp.domain": "Domaine personnalisé (CNAME vers ce service)",
   "sp.grace.title": "Periode de grace de la page de statut",

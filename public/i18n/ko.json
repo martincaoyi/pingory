@@ -547,7 +547,7 @@
   "signup.passHint": "8자 이상",
   "signup.passShort": "비밀번호는 8자 이상이어야 합니다",
   "signup.sub": "무료 계정 만들기 — 50개 모니터, 신용카드 불필요.",
-  "signup.termsHint": "가입하면 인증 메일 수신에 동의한 것으로 간주됩니다.",
+  "signup.termsHint": "계정을 만들면 서비스 약관과 개인정보 처리방침에 동의한 것으로 간주됩니다. 인증 링크를 이메일로 보내 드립니다.",
   "signup.title": "가입",
   "sp.domain": "커스텀 도메인 (본 서비스로 CNAME)",
   "sp.grace.title": "상태 페이지 유예 기간",

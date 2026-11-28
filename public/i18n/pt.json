@@ -547,7 +547,7 @@
   "signup.passHint": "pelo menos 8 caracteres",
   "signup.passShort": "A senha deve ter pelo menos 8 caracteres",
   "signup.sub": "Crie sua conta gratuita — 50 monitores, sem cartão de crédito.",
-  "signup.termsHint": "Ao se cadastrar você concorda em receber um email de verificação. Também odiamos spam.",
+  "signup.termsHint": "Ao criar uma conta, você concorda com nossos Termos de Serviço e com a Política de Privacidade. Enviaremos um link de verificação para o seu e-mail.",
   "signup.title": "Cadastre-se",
   "sp.domain": "Domínio personalizado (CNAME para este serviço)",
   "sp.grace.title": "Periodo de tolerancia da pagina de status",

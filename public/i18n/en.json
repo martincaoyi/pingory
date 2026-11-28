@@ -547,7 +547,7 @@
   "signup.passHint": "at least 8 characters",
   "signup.passShort": "Password must be at least 8 characters",
   "signup.sub": "Create your free account — 50 monitors, no credit card.",
-  "signup.termsHint": "By signing up you agree to receive a verification email. We hate spam too.",
+  "signup.termsHint": "By creating an account you agree to our Terms of Service and Privacy Policy. We'll send a verification link to your email.",
   "signup.title": "Sign Up",
   "sp.domain": "Custom domain (CNAME to this service)",
   "sp.grace.title": "Status page grace period",

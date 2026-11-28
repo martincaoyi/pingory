@@ -547,7 +547,7 @@
   "signup.passHint": "至少 8 位",
   "signup.passShort": "密码至少需要 8 位",
   "signup.sub": "创建免费账号 — 50 个监控，无需信用卡。",
-  "signup.termsHint": "注册即表示同意接收验证邮件。我们同样讨厌垃圾邮件。",
+  "signup.termsHint": "创建账户即表示你同意我们的服务条款和隐私政策。我们会向你的邮箱发送验证链接。",
   "signup.title": "注册",
   "sp.domain": "自定义域名（CNAME 指向本服务）",
   "sp.grace.title": "状态页宽限期",

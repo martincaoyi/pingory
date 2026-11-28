@@ -1232,6 +1232,16 @@ docker compose up -d</code></pre>
       return true;
     }
 
+    function readCheckoutIntent(search) {
+      try {
+        const q = new URLSearchParams(search || '');
+        if (q.get('checkout') !== '1') return null;
+        const plan = q.get('plan');
+        if (plan !== 'starter' && plan !== 'pro') return null;
+        return { plan: plan, annual: q.get('annual') === '1' };
+      } catch { return null; }
+    }
+
     async function init() {
       // 通道探测：Creem 优先；仅当 Creem 不可用时才启用 Paddle 备用
       try {
@@ -1248,11 +1258,23 @@ docker compose up -d</code></pre>
       document.querySelectorAll('button[data-plan]').forEach((btn) => {
         btn.addEventListener('click', () => {
           const plan = btn.dataset.plan;
+          const annual = !!(document.getElementById('billToggle') && document.getElementById('billToggle').checked);
           if (plan === 'free') { ensureAuth(); return; }
-          if (creemActive) openCreemCheckout(plan, !!(document.getElementById('billToggle') && document.getElementById('billToggle').checked));
-          else openPaddleCheckout(plan);
+          if (!ensureAuth('/?plan=' + encodeURIComponent(plan) + '&annual=' + (annual ? '1' : '0') + '&checkout=1')) return;
+          if (creemActive) openCreemCheckout(plan, annual);
+          else openPaddleCheckout(plan, annual);
         });
       });
+
+      (function resumeCheckout() {
+        const intent = readCheckoutIntent(location.search);
+        if (!intent) return;
+        try { history.replaceState(null, '', location.pathname + location.hash); } catch {}
+        if (!creemActive) return;
+        setTimeout(function () {
+          try { openCreemCheckout(intent.plan, intent.annual); } catch (e) { console.warn('[pay] resume checkout failed', e && e.message); }
+        }, 0);
+      })();
     }
 
     // 初始化未完成只记日志：访客不该看到内部配置错误（付费入口自身有兜底提示）
@@ -1324,10 +1346,10 @@ docker compose up -d</code></pre>
       renderTopnavLoggedOut();
     }
 
-    function ensureAuth() {
+    function ensureAuth(nextPath) {
       const user = window.__currentUser;
       if (user && user.id && user.email) return user;
-      const next = encodeURIComponent(location.pathname + location.search);
+      const next = encodeURIComponent(nextPath || (location.pathname + location.search));
       location.href = '/signup.html?next=' + next;
       return false;
     }
