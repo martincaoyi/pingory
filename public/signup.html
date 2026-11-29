@@ -126,7 +126,7 @@
     }
     window.__afterLang = function(){
       document.getElementById('alt').innerHTML = t('signup.alt', 'Already have an account? {link}',
-        { link: '<a href="/signin.html">' + t('signup.altLink','Sign In') + '</a>' });
+        { link: '<a href="/signin.html' + altNextQuery() + '">' + t('signup.altLink','Sign In') + '</a>' });
     };
 
     function safeNextPath(raw) {
@@ -136,6 +136,13 @@
       if (raw.indexOf('\\') !== -1) return '/';
       if (/^\/\s*[a-z]+:/i.test(raw)) return '/';
       return raw;
+    }
+
+    function altNextQuery() {
+      let raw = null;
+      try { raw = new URLSearchParams(location.search).get('next'); } catch {}
+      const next = safeNextPath(raw);
+      return next === '/' ? '' : '?next=' + encodeURIComponent(next);
     }
 
     const form = document.getElementById('form');

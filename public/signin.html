@@ -126,7 +126,7 @@
     // 页内动态文案（含链接的段落）随语言刷新
     window.__afterLang = function(){
       document.getElementById('alt').innerHTML = t('signin.alt', 'New to Pingory? {link}',
-        { link: '<a href="/signup.html">' + t('signin.altLink','Sign Up') + '</a>' });
+        { link: '<a href="/signup.html' + altNextQuery() + '">' + t('signin.altLink','Sign Up') + '</a>' });
     };
 
     function safeNextPath(raw) {
@@ -136,6 +136,13 @@
       if (raw.indexOf('\\') !== -1) return '/';
       if (/^\/\s*[a-z]+:/i.test(raw)) return '/';
       return raw;
+    }
+
+    function altNextQuery() {
+      let raw = null;
+      try { raw = new URLSearchParams(location.search).get('next'); } catch {}
+      const next = safeNextPath(raw);
+      return next === '/' ? '' : '?next=' + encodeURIComponent(next);
     }
 
     const form = document.getElementById('form');
