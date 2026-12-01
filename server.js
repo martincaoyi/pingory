@@ -413,6 +413,13 @@ app.get('/compare/uptime-kuma', (req, res) => (req.path.endsWith('/')
   ? res.redirect(301, '/compare/uptime-kuma')
   : sendContentFile(res, 'compare-uptime-kuma.html')));
 
+// 2026-12-01：对比页索引（Kuma 页上线时草稿要求 /compare 存在）。
+// 注意：/compare/* 的通配不匹配裸 /compare，必须显式注册，否则 404。
+app.get('/compare', (req, res) => (req.path.endsWith('/')
+  ? res.redirect(301, '/compare')
+  : sendContentFile(res, 'compare.html')));
+app.get('/compare.html', (_req, res) => sendContentFile(res, 'compare.html'));
+
 // 2026-12-01：/docs 不再跳转 GitHub README，改为本站真实文档页；/about 为新增介绍页。
 app.get('/docs', (req, res) => (req.path.endsWith('/')
   ? res.redirect(301, '/docs')

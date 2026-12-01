@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<!-- 对比页索引（英文单语）。路由 /compare；/compare/ 与 .html 301 到规范 URL。 -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Compare Pingory — UptimeRobot, Uptime Kuma, Better Stack, Pingdom</title>
+  <meta name="description" content="Side-by-side comparisons of Pingory with UptimeRobot, Uptime Kuma, Better Stack and Pingdom: pricing, check intervals, alerts and status pages." />
+  <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large" />
+  <link rel="canonical" href="https://pingory.com/compare" />
+  <link rel="alternate" hreflang="en" href="https://pingory.com/compare" />
+  <link rel="alternate" hreflang="x-default" href="https://pingory.com/compare" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="Compare Pingory" />
+  <meta property="og:description" content="Honest comparisons with UptimeRobot, Uptime Kuma, Better Stack and Pingdom." />
+  <meta property="og:url" content="https://pingory.com/compare" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <script>try{const th=localStorage.getItem('pingory_theme');if(th)document.documentElement.dataset.theme=th;}catch(e){}</script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "ItemList",
+        "name": "Pingory comparisons",
+        "itemListElement": [
+          {"@type":"ListItem","position":1,"name":"Pingory vs UptimeRobot","url":"https://pingory.com/compare/uptimerobot"},
+          {"@type":"ListItem","position":2,"name":"Pingory vs Uptime Kuma","url":"https://pingory.com/compare/uptime-kuma"},
+          {"@type":"ListItem","position":3,"name":"Pingory vs Better Stack","url":"https://pingory.com/compare/betterstack"},
+          {"@type":"ListItem","position":4,"name":"Pingory vs Pingdom","url":"https://pingory.com/compare/pingdom"}
+        ]
+      },
+      {
+        "@type": "BreadcrumbList",
+        "itemListElement": [
+          {"@type":"ListItem","position":1,"name":"Pingory","item":"https://pingory.com/"},
+          {"@type":"ListItem","position":2,"name":"Compare","item":"https://pingory.com/compare"}
+        ]
+      }
+    ]
+  }
+  </script>
+  <style>
+    :root { --bg:#f5f8f6; --bg-2:#eef3f0; --card:#ffffff; --border:#dbe4df; --accent:#1faa6b; --accent-soft:rgba(31,170,107,0.10); --text:#16241d; --muted:#5d6b63; --nav-bg:rgba(245,248,246,0.92); }
+    [data-theme="dark"] { --bg:#0e1310; --bg-2:#151b17; --card:#161d18; --border:#2a322c; --text:#e6efe9; --muted:#9fb0a6; --accent:#2bd585; --accent-soft:rgba(43,213,133,0.14); --nav-bg:rgba(14,19,16,0.92); }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); line-height:1.7;
+           font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+    a { color:var(--accent); text-decoration:none; }
+    .topnav { position:sticky; top:0; z-index:20; background:var(--nav-bg); backdrop-filter:blur(8px);
+              border-bottom:1px solid var(--border); padding:12px 20px; display:flex; align-items:center; gap:12px; }
+    .brand { display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:1.15rem; color:var(--accent); }
+    .spacer { margin-left:auto; }
+    .btn { border:1px solid var(--border); border-radius:7px; padding:7px 14px; font-size:.88rem; color:var(--text); white-space:nowrap; }
+    .btn-primary { border-color:var(--accent); color:var(--accent); font-weight:600; }
+    #themeToggle { border:1px solid var(--border); background:transparent; color:var(--text); cursor:pointer;
+                   font-size:1rem; border-radius:7px; padding:5px 9px; }
+    .doc { max-width:920px; margin:0 auto; padding:38px 20px 72px; }
+    h1 { font-size:2.05rem; line-height:1.28; margin:0 0 10px; }
+    .lead { font-size:1.06rem; color:var(--text); margin:0 0 28px; }
+    h2 { font-size:1.32rem; margin:40px 0 12px; border-left:3px solid var(--accent); padding-left:12px; }
+    p { margin:0 0 12px; }
+    .grid { display:grid; gap:14px; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); }
+    .cmp-card { display:block; background:var(--card); border:1px solid var(--border); border-radius:12px;
+                padding:20px 22px; color:var(--text); transition:border-color .15s ease; }
+    .cmp-card:hover { border-color:var(--accent); text-decoration:none; }
+    .cmp-card h2 { border:0; padding:0; margin:0 0 6px; font-size:1.12rem; }
+    .cmp-card p { color:var(--muted); font-size:.92rem; margin:0; }
+    .cmp-card .tool { font-weight:700; color:var(--accent); }
+    .note { color:var(--muted); font-size:.85rem; margin:22px 0 0; }
+    .cta { background:var(--card); border:1px solid var(--accent); border-radius:14px; padding:26px 24px;
+           margin:40px 0 0; text-align:center; }
+    .cta h2 { border:0; padding:0; margin:0 0 8px; }
+    .cta p { color:var(--muted); }
+    .cta a.btn-primary { display:inline-block; padding:11px 26px; font-size:1rem; margin-top:6px; }
+    .site-footer { border-top:1px solid var(--border); margin-top:56px; padding:26px 20px; text-align:center;
+                   color:var(--muted); font-size:.88rem; }
+    .site-footer nav { display:flex; gap:18px; justify-content:center; flex-wrap:wrap; margin-bottom:10px; }
+  </style>
+</head>
+<body>
+<nav class="topnav">
+  <a href="/" class="brand"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="14" fill="var(--accent)"/><circle cx="32" cy="32" r="5.5" fill="#fff"/><path d="M32 17.5 a14.5 14.5 0 0 1 14.5 14.5" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M32 8.5 a23.5 23.5 0 0 1 23.5 23.5" stroke="rgba(255,255,255,.5)" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg><span>Pingory</span></a>
+  <span class="spacer"></span>
+  <button id="themeToggle" type="button" title="Toggle dark mode">🌙</button>
+  <a class="btn" href="/signin.html">Sign In</a>
+  <a class="btn btn-primary" href="/signup.html">Sign Up</a>
+</nav>
+<main class="doc">
+  <h1>Compare Pingory</h1>
+  <p class="lead">Honest comparisons with the uptime monitors people most often weigh against Pingory. Each page states plainly where the other tool wins.</p>
+
+  <div class="grid">
+    <a class="cmp-card" href="/compare/uptimerobot">
+      <h2>Pingory vs <span class="tool">UptimeRobot</span></h2>
+      <p>Pricing at the 2026-12-01 US menu, monitor limits, check intervals, alerts and status pages. Also in seven other languages.</p>
+    </a>
+    <a class="cmp-card" href="/compare/uptime-kuma">
+      <h2>Pingory vs <span class="tool">Uptime Kuma</span></h2>
+      <p>Self-hosting versus a hosted plan, licenses (AGPL-3.0 vs MIT), check intervals and notification catalogs.</p>
+    </a>
+    <a class="cmp-card" href="/compare/betterstack">
+      <h2>Pingory vs <span class="tool">Better Stack</span></h2>
+      <p>Pricing, status pages, on-call and log management compared. Also in seven other languages.</p>
+    </a>
+    <a class="cmp-card" href="/compare/pingdom">
+      <h2>Pingory vs <span class="tool">Pingdom</span></h2>
+      <p>Pricing and capabilities compared for 2026. Also in seven other languages.</p>
+    </a>
+  </div>
+
+  <p class="note">Looking for a free single check instead? The <a href="/llms-txt-checker">llms.txt checker</a> reads a public domain's llms.txt, robots.txt, sitemap, first-screen text and access for eight AI crawlers — no account required.</p>
+
+  <div class="cta">
+    <h2>Start with the free plan</h2>
+    <p>50 monitors, 5-minute checks, no credit card. Paid plans start at $4/month.</p>
+    <a class="btn btn-primary" href="/signup.html">Sign Up Free</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <nav>
+    <a href="/compare/uptimerobot">vs UptimeRobot</a>
+    <a href="/compare/uptime-kuma">vs Uptime Kuma</a>
+    <a href="/compare/betterstack">vs Better Stack</a>
+    <a href="/compare/pingdom">vs Pingdom</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/privacy.html">Privacy</a>
+    <a href="/refund.html">Refund</a>
+    <a href="/#plans">Pricing</a>
+    <a href="https://github.com/martincaoyi/pingory" target="_blank" rel="noopener">Source code (AGPL-3.0)</a>
+  </nav>
+  <p style="margin:0 0 8px;">Contact: <a href="mailto:martin@pingory.com">martin@pingory.com</a></p>
+  <p style="margin:0;">© 2026 Pingory. All rights reserved.</p>
+</footer>
+<script>
+(function(){
+  var tt=document.getElementById('themeToggle');
+  function sync(){ if(tt) tt.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙'; }
+  if(tt) tt.addEventListener('click',function(){ if(document.documentElement.dataset.theme==='dark') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme='dark'; sync(); });
+  sync();
+})();
+</script>
+<script src="/analytics.js"></script>
+</body>
+</html>

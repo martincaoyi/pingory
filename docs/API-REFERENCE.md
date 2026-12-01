@@ -879,6 +879,9 @@ Creem 订阅事件通知（双轨收款启用时）。`creem-signature` 头 = HM
 | GET | `/blog/<slug>/`、`/blog/<slug>.html` | **301** → `/blog/<slug>`（仅上述八条白名单） |
 | GET | `/ai-readability` | 定位页（`public/ai-readability.html`） |
 | GET | `/ai-readability/`、`/ai-readability.html` | **301** → `/ai-readability` |
+| GET | `/compare` | 对比页索引（2026-12-01 新增，`public/compare.html`，英文单语，列出四张对比页） |
+| GET | `/compare/` | **301** → `/compare` |
+| GET | `/compare.html` | 直接 200（canonical 指向 `/compare`） |
 | GET | `/compare/uptime-kuma` | Pingory vs Uptime Kuma 对比页（2026-12-01 新增，`public/compare-uptime-kuma.html`，英文单语静态页；**不进** `CMP_PAGES` 的 8 语流水线——草稿仅英文，不注册 7 语变体以免 404） |
 | GET | `/vs/uptime-kuma`、`/compare-uptime-kuma.html`、`/compare/uptime-kuma/` | **301** → `/compare/uptime-kuma` |
 | GET | `/docs` | 自托管文档页（2026-12-01 起 `public/docs.html` 真页面 200；此前 301 到 GitHub README） |

@@ -270,6 +270,12 @@ export function registerPageRoutes(app) {
   app.get('/compare/uptime-kuma', (c) => serveContentAsset(c, '/compare-uptime-kuma.html'));
   app.get('/compare/uptime-kuma/', (c) => c.redirect('/compare/uptime-kuma', 301));
 
+  // 2026-12-01：对比页索引（Kuma 页上线时草稿要求 /compare 存在）。/compare/* 通配
+  // 不匹配裸 /compare，必须显式注册。
+  app.get('/compare', (c) => serveContentAsset(c, '/compare.html'));
+  app.get('/compare/', (c) => c.redirect('/compare', 301));
+  app.get('/compare.html', (c) => serveContentAsset(c, '/compare.html'));
+
   // P1-5：法律页 / 认证页的无扩展名规范路由（.html 版保持 200，见 FLAT_PAGES 注释）
   for (const [path, asset] of Object.entries(FLAT_PAGES)) {
     app.get(path, (c) => serveContentAsset(c, asset));
