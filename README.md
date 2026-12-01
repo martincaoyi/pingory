@@ -1,5 +1,11 @@
 # Pingory
 
+**Website:** https://pingory.com  
+**Free AI readability checker:** https://pingory.com/llms-txt-checker  
+**Comparisons:** [UptimeRobot](https://pingory.com/compare/uptimerobot) · [Uptime Kuma](https://pingory.com/compare/uptime-kuma) · [Better Stack](https://pingory.com/compare/betterstack) · [Pingdom](https://pingory.com/compare/pingdom)
+
+Hosted plans start at $4/month. Self-hosting is free (AGPL-3.0) and is not a reduced demo of the hosted product.
+
 Open-source uptime monitoring you can self-host in one command.
 
 Pingory watches your websites, APIs, ports and certificates, and alerts you by email, chat or

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>About Pingory</title>
+  <meta name="description" content="Pingory is an open-source uptime monitor by Martin Cao (martincaoyi), an independent developer. Self-host it free, or use the hosted service from $4/month." />
+  <meta name="robots" content="index,follow" />
+  <link rel="canonical" href="https://pingory.com/about" />
+  <meta property="og:type" content="website" />
+  <meta property="og:title" content="About Pingory" />
+  <meta property="og:description" content="Pingory is an open-source uptime monitor by Martin Cao (martincaoyi), an independent developer. Self-host it free, or use the hosted service from $4/month." />
+  <meta property="og:url" content="https://pingory.com/about" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <script>try{const th=localStorage.getItem('pingory_theme');if(th)document.documentElement.dataset.theme=th;}catch(e){}</script>
+  <style>
+    :root { --bg:#f5f8f6; --bg-2:#eef3f0; --card:#ffffff; --border:#dbe4df; --accent:#1faa6b; --accent-soft:rgba(31,170,107,0.10); --text:#16241d; --muted:#5d6b63; --nav-bg:rgba(245,248,246,0.92); }
+    [data-theme="dark"] { --bg:#0e1310; --bg-2:#151b17; --card:#161d18; --border:#2a322c; --text:#e6efe9; --muted:#9fb0a6; --accent:#2bd585; --accent-soft:rgba(43,213,133,0.14); --nav-bg:rgba(14,19,16,0.92); }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); line-height:1.7;
+           font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .topnav { position:sticky; top:0; z-index:20; background:var(--nav-bg); backdrop-filter:blur(8px);
+              border-bottom:1px solid var(--border); padding:12px 20px; display:flex; align-items:center; gap:12px; }
+    .brand { display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:1.15rem; color:var(--accent); }
+    .spacer { margin-left:auto; }
+    .btn { border:1px solid var(--border); border-radius:7px; padding:7px 14px; font-size:.88rem; color:var(--text); white-space:nowrap; }
+    .btn-primary { border-color:var(--accent); color:var(--accent); font-weight:600; }
+    select { padding:6px 8px; border-radius:7px; border:1px solid var(--border); background:var(--bg-2); color:var(--text); font-size:.85rem; }
+    #themeToggle { border:1px solid var(--border); background:transparent; color:var(--text); cursor:pointer;
+                   font-size:1rem; border-radius:7px; padding:5px 9px; }
+    .doc { max-width:920px; margin:0 auto; padding:38px 20px 72px; }
+    h1 { font-size:2.05rem; line-height:1.28; margin:0 0 10px; }
+    .verified { color:var(--muted); font-size:.88rem; margin:0 0 26px; }
+    h2 { font-size:1.32rem; margin:40px 0 12px; border-left:3px solid var(--accent); padding-left:12px; }
+    h3 { font-size:1rem; margin:22px 0 6px; }
+    p, li { margin:0 0 12px; }
+    ul { padding-left:22px; }
+    .lead { font-size:1.06rem; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px 22px; margin:0 0 8px; }
+    .short li { margin-bottom:9px; }
+    .tablewrap { overflow-x:auto; border:1px solid var(--border); border-radius:12px; background:var(--card); }
+    table { border-collapse:collapse; width:100%; min-width:660px; font-size:.9rem; }
+    caption { text-align:left; padding:14px 16px 0; color:var(--muted); font-size:.85rem; }
+    th, td { text-align:left; padding:11px 14px; border-bottom:1px solid var(--border); vertical-align:top; }
+    thead th { background:var(--accent-soft); color:var(--text); font-weight:700; white-space:nowrap; }
+    tbody tr:last-child td { border-bottom:0; }
+    tbody th { font-weight:600; color:var(--text); }
+    td.win { color:var(--accent); font-weight:700; }
+    .note { color:var(--muted); font-size:.85rem; margin:10px 0 0; }
+    details.faq-item { border:1px solid var(--border); border-radius:10px; background:var(--card); margin:0 0 10px; padding:0 16px; }
+    details.faq-item summary { cursor:pointer; font-weight:600; padding:14px 0; list-style:none; }
+    details.faq-item summary::-webkit-details-marker { display:none; }
+    details.faq-item summary::after { content:'+'; float:right; color:var(--accent); font-weight:700; }
+    details.faq-item[open] summary::after { content:'−'; }
+    details.faq-item p { padding-bottom:4px; color:var(--text); }
+    .cta { background:var(--card); border:1px solid var(--accent); border-radius:14px; padding:26px 24px;
+           margin:40px 0 0; text-align:center; }
+    .cta h2 { border:0; padding:0; margin:0 0 8px; }
+    .cta p { color:var(--muted); }
+    .cta a.btn-primary { display:inline-block; padding:11px 26px; font-size:1rem; margin-top:6px; }
+    .back { display:inline-block; color:var(--muted); font-size:.88rem; margin-bottom:22px; }
+    .src { color:var(--muted); font-size:.83rem; margin-top:34px; }
+    .site-footer { border-top:1px solid var(--border); margin-top:56px; padding:26px 20px; text-align:center;
+                   color:var(--muted); font-size:.88rem; }
+    .site-footer nav { display:flex; gap:18px; justify-content:center; flex-wrap:wrap; margin-bottom:10px; }
+  </style>
+</head>
+<body>
+<nav class="topnav">
+  <a href="/" class="brand"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="14" fill="var(--accent)"/><circle cx="32" cy="32" r="5.5" fill="#fff"/><path d="M32 17.5 a14.5 14.5 0 0 1 14.5 14.5" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M32 8.5 a23.5 23.5 0 0 1 23.5 23.5" stroke="rgba(255,255,255,.5)" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg><span>Pingory</span></a>
+  <span class="spacer"></span>
+  <button id="themeToggle" type="button" title="Toggle dark mode">🌙</button>
+  <a class="btn" href="/signin.html">Sign In</a>
+  <a class="btn btn-primary" href="/signup.html">Sign Up</a>
+</nav>
+<main class="doc">
+  <a class="back" href="/">← Back to Pingory</a>
+  <h1>A small uptime monitor, built in public</h1>
+
+  <p>Pingory is an open-source uptime monitor. I built it because I wanted something I could run myself, and a hosted option that stayed cheap if I did not want to run a server.</p>
+  <p>The hosted service at pingory.com and the code in the GitHub repository are the same project. Self-hosting is free under AGPL-3.0. Paid plans start at $4/month and help fund continued work.</p>
+  <p>I am Martin Cao, an independent developer. I write as @martincaoyi. This site is only about Pingory.</p>
+  <p>Contact: martin@pingory.com<br>Source: https://github.com/martincaoyi/pingory</p>
+
+</main>
+<footer class="site-footer">
+  <nav>
+    <a href="/compare/uptimerobot">vs UptimeRobot</a>
+    <a href="/compare/uptime-kuma">vs Uptime Kuma</a>
+    <a href="/compare/betterstack">vs Better Stack</a>
+    <a href="/compare/pingdom">vs Pingdom</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/privacy.html">Privacy</a>
+    <a href="/refund.html">Refund</a>
+    <a href="/#plans">Pricing</a>
+    <a href="https://github.com/martincaoyi/pingory" target="_blank" rel="noopener">Source code (AGPL-3.0)</a>
+  </nav>
+  <p style="margin:0 0 8px;">Contact: <a href="mailto:martin@pingory.com">martin@pingory.com</a></p>
+  <p style="margin:0;">© 2026 Pingory. All rights reserved.</p>
+</footer>
+<script>
+(function(){var tt=document.getElementById('themeToggle');function sync(){if(tt)tt.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙';}if(tt)tt.addEventListener('click',function(){if(document.documentElement.dataset.theme==='dark')delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme='dark';sync();});sync();})();
+</script>
+<script src="/analytics.js"></script>
+</body>
+</html>

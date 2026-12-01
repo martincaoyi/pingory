@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<!-- Pingory vs Uptime Kuma 对比页（英文单语）。路由 /compare/uptime-kuma；/vs/uptime-kuma 与 .html 301 到规范 URL。 -->
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pingory vs Uptime Kuma 2026: An Honest Comparison</title>
+  <meta name="description" content="Pingory vs Uptime Kuma (2026): an honest comparison of self-hosting, hosted plans, check intervals, licenses and notification catalogs." />
+  <meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large" />
+  <link rel="canonical" href="https://pingory.com/compare/uptime-kuma" />
+  <link rel="alternate" hreflang="en" href="https://pingory.com/compare/uptime-kuma" />
+  <link rel="alternate" hreflang="x-default" href="https://pingory.com/compare/uptime-kuma" />
+  <meta property="og:type" content="article" />
+  <meta property="og:title" content="Pingory vs Uptime Kuma (2026): An Honest Comparison" />
+  <meta property="og:description" content="An honest comparison of Pingory and Uptime Kuma: self-hosting, hosted plans, intervals, licenses and notifications." />
+  <meta property="og:url" content="https://pingory.com/compare/uptime-kuma" />
+  <meta name="twitter:card" content="summary" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="shortcut icon" href="/favicon.ico">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <script>try{const th=localStorage.getItem('pingory_theme');if(th)document.documentElement.dataset.theme=th;}catch(e){}</script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {"@type":"FAQPage","mainEntity":[
+        {"@type":"Question","name":"Is Uptime Kuma free?","acceptedAnswer":{"@type":"Answer","text":"The software is free under the MIT license. You still pay for the machine or VPS it runs on, and you do the updates and backups."}},
+        {"@type":"Question","name":"Does Pingory replace Uptime Kuma?","acceptedAnswer":{"@type":"Answer","text":"Not for every user. Pingory is a closer fit when you want an official hosted plan or AI readability checks. Kuma remains the better fit for many self-hosters who want 20-second checks, MIT, and the larger integration list."}},
+        {"@type":"Question","name":"Can I self-host Pingory?","acceptedAnswer":{"@type":"Answer","text":"Yes. The code is AGPL-3.0 on https://github.com/martincaoyi/pingory. Docker Compose and a Node.js plus PostgreSQL setup are documented on the site."}},
+        {"@type":"Question","name":"Is uptimekuma.co the official site?","acceptedAnswer":{"@type":"Answer","text":"The official README warns that the top search result uptimekuma.co is not the project's official website and is not controlled by the maintainers. Prefer the GitHub repository and its installation guide."}}
+      ]},
+      {"@type":"BreadcrumbList","itemListElement":[
+        {"@type":"ListItem","position":1,"name":"Pingory","item":"https://pingory.com/"},
+        {"@type":"ListItem","position":2,"name":"Compare","item":"https://pingory.com/compare/uptime-kuma"},
+        {"@type":"ListItem","position":3,"name":"Pingory vs Uptime Kuma","item":"https://pingory.com/compare/uptime-kuma"}
+      ]}
+    ]
+  }
+  </script>
+  <style>
+    :root { --bg:#f5f8f6; --bg-2:#eef3f0; --card:#ffffff; --border:#dbe4df; --accent:#1faa6b; --accent-soft:rgba(31,170,107,0.10); --text:#16241d; --muted:#5d6b63; --nav-bg:rgba(245,248,246,0.92); }
+    [data-theme="dark"] { --bg:#0e1310; --bg-2:#151b17; --card:#161d18; --border:#2a322c; --text:#e6efe9; --muted:#9fb0a6; --accent:#2bd585; --accent-soft:rgba(43,213,133,0.14); --nav-bg:rgba(14,19,16,0.92); }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--bg); color:var(--text); line-height:1.7;
+           font-family:-apple-system,Segoe UI,Roboto,Helvetica,Arial,sans-serif; }
+    a { color:var(--accent); text-decoration:none; }
+    a:hover { text-decoration:underline; }
+    .topnav { position:sticky; top:0; z-index:20; background:var(--nav-bg); backdrop-filter:blur(8px);
+              border-bottom:1px solid var(--border); padding:12px 20px; display:flex; align-items:center; gap:12px; }
+    .brand { display:inline-flex; align-items:center; gap:8px; font-weight:700; font-size:1.15rem; color:var(--accent); }
+    .spacer { margin-left:auto; }
+    .btn { border:1px solid var(--border); border-radius:7px; padding:7px 14px; font-size:.88rem; color:var(--text); white-space:nowrap; }
+    .btn-primary { border-color:var(--accent); color:var(--accent); font-weight:600; }
+    select { padding:6px 8px; border-radius:7px; border:1px solid var(--border); background:var(--bg-2); color:var(--text); font-size:.85rem; }
+    #themeToggle { border:1px solid var(--border); background:transparent; color:var(--text); cursor:pointer;
+                   font-size:1rem; border-radius:7px; padding:5px 9px; }
+    .doc { max-width:920px; margin:0 auto; padding:38px 20px 72px; }
+    h1 { font-size:2.05rem; line-height:1.28; margin:0 0 10px; }
+    .verified { color:var(--muted); font-size:.88rem; margin:0 0 26px; }
+    h2 { font-size:1.32rem; margin:40px 0 12px; border-left:3px solid var(--accent); padding-left:12px; }
+    h3 { font-size:1rem; margin:22px 0 6px; }
+    p, li { margin:0 0 12px; }
+    ul { padding-left:22px; }
+    .lead { font-size:1.06rem; }
+    .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px 22px; margin:0 0 8px; }
+    .short li { margin-bottom:9px; }
+    .tablewrap { overflow-x:auto; border:1px solid var(--border); border-radius:12px; background:var(--card); }
+    table { border-collapse:collapse; width:100%; min-width:660px; font-size:.9rem; }
+    caption { text-align:left; padding:14px 16px 0; color:var(--muted); font-size:.85rem; }
+    th, td { text-align:left; padding:11px 14px; border-bottom:1px solid var(--border); vertical-align:top; }
+    thead th { background:var(--accent-soft); color:var(--text); font-weight:700; white-space:nowrap; }
+    tbody tr:last-child td { border-bottom:0; }
+    tbody th { font-weight:600; color:var(--text); }
+    td.win { color:var(--accent); font-weight:700; }
+    .note { color:var(--muted); font-size:.85rem; margin:10px 0 0; }
+    details.faq-item { border:1px solid var(--border); border-radius:10px; background:var(--card); margin:0 0 10px; padding:0 16px; }
+    details.faq-item summary { cursor:pointer; font-weight:600; padding:14px 0; list-style:none; }
+    details.faq-item summary::-webkit-details-marker { display:none; }
+    details.faq-item summary::after { content:'+'; float:right; color:var(--accent); font-weight:700; }
+    details.faq-item[open] summary::after { content:'−'; }
+    details.faq-item p { padding-bottom:4px; color:var(--text); }
+    .cta { background:var(--card); border:1px solid var(--accent); border-radius:14px; padding:26px 24px;
+           margin:40px 0 0; text-align:center; }
+    .cta h2 { border:0; padding:0; margin:0 0 8px; }
+    .cta p { color:var(--muted); }
+    .cta a.btn-primary { display:inline-block; padding:11px 26px; font-size:1rem; margin-top:6px; }
+    .back { display:inline-block; color:var(--muted); font-size:.88rem; margin-bottom:22px; }
+    .src { color:var(--muted); font-size:.83rem; margin-top:34px; }
+    .site-footer { border-top:1px solid var(--border); margin-top:56px; padding:26px 20px; text-align:center;
+                   color:var(--muted); font-size:.88rem; }
+    .site-footer nav { display:flex; gap:18px; justify-content:center; flex-wrap:wrap; margin-bottom:10px; }
+  </style>
+</head>
+<body>
+<nav class="topnav">
+  <a href="/" class="brand"><svg width="26" height="26" viewBox="0 0 64 64" aria-hidden="true"><rect x="2" y="2" width="60" height="60" rx="14" fill="var(--accent)"/><circle cx="32" cy="32" r="5.5" fill="#fff"/><path d="M32 17.5 a14.5 14.5 0 0 1 14.5 14.5" stroke="#fff" stroke-width="4.5" fill="none" stroke-linecap="round"/><path d="M32 8.5 a23.5 23.5 0 0 1 23.5 23.5" stroke="rgba(255,255,255,.5)" stroke-width="4.5" fill="none" stroke-linecap="round"/></svg><span>Pingory</span></a>
+  <span class="spacer"></span>
+  <button id="themeToggle" type="button" title="Toggle dark mode">🌙</button>
+  <a class="btn" href="/signin.html">Sign In</a>
+  <a class="btn btn-primary" href="/signup.html">Sign Up</a>
+</nav>
+<main class="doc">
+  <a class="back" href="/">← Back to Pingory</a>
+  <h1>Pingory vs Uptime Kuma (2026): An Honest Comparison</h1>
+  <p class="verified">Last verified: 2026-12-01 (Asia/Shanghai, UTC+8). Uptime Kuma facts are from the official repository https://github.com/louislam/uptime-kuma (README features and MIT License file). There is no official Uptime Kuma hosted price list — the project is a self-hosted tool. Pingory prices are from https://pingory.com/. Verify both before you buy or deploy.</p>
+  <p class="lead">If you are choosing between Pingory and Uptime Kuma, you are usually deciding how you want to run an uptime monitor: operate it yourself on your own machine, pay a small hosted bill, or both. This page compares the two honestly, including where Kuma is the better fit.</p>
+
+  <h2>The short version</h2>
+  <ul class="short">
+    <li>Uptime Kuma is a mature, MIT-licensed, self-hosted monitor with a polished UI, 20-second check intervals, and 90+ notification services. Officially, you run it yourself; the project does not sell a first-party hosted plan.</li>
+    <li>Pingory is AGPL-3.0 open source and also offers a first-party hosted service: free for 50 monitors, then Starter at $4/month ($40/year) and Pro at $6/month ($60/year). Hosted checks go down to 60 seconds; self-hosting unlocks 30 seconds.</li>
+    <li>Choose Kuma if you already want to self-host, you want 20-second intervals, a very large notification catalog, or a permissive MIT license, and you are comfortable being the person who keeps the monitor itself online.</li>
+    <li>Choose Pingory if you want the same product as a hosted plan (someone else watches the watcher), you also want a free or low-cost official cloud option, or you care about the AI readability / llms.txt checks. Do not pick Pingory if you need Kuma's 20-second interval or its wider monitor-type and notification catalog.</li>
+  </ul>
+
+  <h2>At a glance</h2>
+  <div class="tablewrap">
+    <table>
+      <caption>At a glance</caption>
+      <thead><tr><th scope="col">Feature</th><th scope="col">Pingory</th><th scope="col">Uptime Kuma</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">License</th><td>AGPL-3.0</td><td>MIT (Copyright 2021 Louis Lam; official LICENSE file)</td></tr>
+        <tr><th scope="row">Official hosted plan</th><td>Yes — free 50 monitors, then $4 and $6/month</td><td>No first-party hosted plan. You run it on your own hardware or a VPS you pay for.</td></tr>
+        <tr><th scope="row">Self-host</th><td>Yes (Docker or Node.js 18+ with PostgreSQL)</td><td>Yes (Docker, or Node.js 20.4+ / PM2). This is the normal way to use it.</td></tr>
+        <tr><th scope="row">Fastest official check interval</th><td>60 seconds hosted; 30 seconds self-hosted</td><td>20 seconds (stated in the official README)</td></tr>
+        <tr><th scope="row">Monitor types (high level)</th><td>HTTP/HTTPS, keyword, ping, TCP port, SSL expiry, domain expiry, DNS, API (headers and JSON assertions), heartbeat/cron. AI readability / llms.txt on top.</td><td>HTTP(s), TCP, HTTP(s) keyword, HTTP(s) JSON query, WebSocket, ping, DNS record, push, Steam game server, Docker containers, plus certificate info. Broad and battle-tested.</td></tr>
+        <tr><th scope="row">Notifications</th><td>Email on all plans; Slack, Webhook, Telegram from Starter; Discord, Microsoft Teams, PagerDuty from Pro</td><td>Telegram, Discord, Gotify, Slack, Pushover, email (SMTP), and 90+ notification services listed in the repo</td></tr>
+        <tr><th scope="row">Status pages</th><td>Public page from $4; custom domain and white-label from $6. Every self-hosted install ships with public status pages.</td><td>Multiple status pages; can map a status page to a specific domain</td></tr>
+        <tr><th scope="row">Languages</th><td>8 UI languages, including Spanish, Portuguese, German, French, Japanese and Korean</td><td>Multi-language UI (translations documented in the repo)</td></tr>
+        <tr><th scope="row">Who watches the watcher</th><td>Hosted plan: Pingory operates the scheduler. Self-host: you do.</td><td>You do. If the machine running Kuma is down, the monitor is down unless you have added something else.</td></tr>
+        <tr><th scope="row">Approximate cost</th><td>Hosted: $0 / $4 / $6 a month. Self-host: free software, plus your own server.</td><td>Free software, plus your own server. No official subscription price.</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <h2>License and how you are allowed to run it</h2>
+  <p>This is a real difference, not a footnote.</p>
+  <p>Uptime Kuma is MIT. For many individuals and companies, that is the more permissive license: you can use, copy, modify, and sublicense it with the copyright notice attached, without AGPL's copyleft conditions.</p>
+  <p>Pingory is AGPL-3.0. You can self-host it for free, but if you modify it and offer it as a network service, the AGPL's source-sharing obligations may apply. Read the license if you plan to fork it or run a modified copy as a service. For ordinary self-hosting of the unmodified app for your own sites, many teams still use AGPL tools; the point is to know the difference, not to treat either license as a slogan.</p>
+
+  <h2>Hosted versus self-hosted</h2>
+  <p>Kuma's job, as the official README puts it, is to be "an easy-to-use self-hosted monitoring tool." Installation is documented as Docker Compose, a Docker run command, or a non-Docker Node.js setup. There is a temporary public demo; there is not an official paid cloud edition from the project. Third-party people may offer to host Kuma for you; that is not the same as a first-party plan, and this page does not quote those vendors.</p>
+  <p>Pingory is built to be used either way. The hosted service starts at $0 for 50 monitors (5-minute checks; HTTP and keyword; email; 7-day history) and $4/month for 100 monitors with 1-minute checks and a public status page. Pro is $6/month for unlimited monitors, all seven alert channels, custom-domain status pages, and 365-day history. Self-hosting is free under AGPL-3.0; hosted checks cannot go faster than 60 seconds, and 30-second checks are available in the self-hosted version.</p>
+  <p>If you do not want to operate a monitoring box, Pingory's hosted plan is the straightforward path. If you already run Docker and want the shortest documented interval, Kuma is ahead.</p>
+
+  <h2>Check intervals</h2>
+  <p>The official Uptime Kuma README lists 20-second intervals. Pingory's hosted scheduler's shortest interval is 60 seconds; self-hosted Pingory can do 30 seconds. If sub-minute detection is the reason you are self-hosting, Kuma wins on the published numbers. Do not claim Pingory matches 20 seconds — it does not, as of this review.</p>
+
+  <h2>Monitors and notifications</h2>
+  <p>Kuma's catalog is wider in places that matter to homelabs and operators: Docker container monitors, WebSocket, Steam game servers, JSON query, and a very large notification list (90+). Pingory covers the usual site-and-API set and adds domain-expiry (WHOIS) and an AI readability monitor (robots.txt, crawler access, llms.txt, JSON-LD, readable text, and related checks), plus a free llms.txt checker that does not require an account.</p>
+  <p>If you need Docker or WebSocket checks, or you already live in Kuma's notification list, use Kuma. If you want hosted uptime plus AI-readability checks in one product, that is a Pingory-shaped need, not a Kuma-shaped one.</p>
+
+  <h2>Status pages and languages</h2>
+  <p>Both products offer status pages and more than one UI language. Kuma supports multiple status pages and mapping a page to a domain. Pingory includes a public status page on the $4 hosted plan and custom domain / white-label on Pro; self-hosted installs also ship with public status pages. Neither side has a knock-out win here; pick based on whether you are hosting the page yourself.</p>
+
+  <h2>Where Uptime Kuma is still the better choice</h2>
+  <ul>
+    <li>You want to self-host only, with no vendor cloud account.</li>
+    <li>You want 20-second checks.</li>
+    <li>You want MIT rather than AGPL-3.0.</li>
+    <li>You need monitor types or notification services Pingory does not offer (Docker, WebSocket, Steam, and the long notification list are the obvious examples).</li>
+    <li>You already run Kuma, and switching would cost more than it saves.</li>
+  </ul>
+  <p>If those describe you, use Uptime Kuma. It is an excellent tool, and Pingory is not a replacement for every Kuma setup.</p>
+
+  <h2>Where Pingory fits better</h2>
+  <ul>
+    <li>You want a first-party hosted plan with a published $0 / $4 / $6 menu, and you do not want to be the person who keeps the monitor online.</li>
+    <li>You want one product that can start hosted and later move to self-hosting (or the reverse).</li>
+    <li>You care about AI readability and llms.txt checks.</li>
+    <li>You are fine with 60-second hosted or 30-second self-hosted intervals, and with a smaller notification catalog, in exchange for a managed option and a lower operational burden.</li>
+  </ul>
+
+  <h2>Migrating</h2>
+  <p>If you already use Kuma, treat a move as a deliberate cutover: export or re-enter monitors, rebuild notification channels, and keep Kuma running until Pingory (hosted or self-hosted) is clearly alerting. This page does not claim a one-click Kuma importer. If you are coming from UptimeRobot instead, Pingory can import UptimeRobot's export format; that path is documented on the <a href="https://pingory.com/compare/uptimerobot">Pingory vs UptimeRobot</a> page.</p>
+
+  <h2>Frequently asked questions</h2>
+  <details class="faq-item"><summary>Is Uptime Kuma free?</summary><p>The software is free under the MIT license. You still pay for the machine or VPS it runs on, and you do the updates and backups.</p></details>
+  <details class="faq-item"><summary>Does Pingory replace Uptime Kuma?</summary><p>Not for every user. Pingory is a closer fit when you want an official hosted plan or AI readability checks. Kuma remains the better fit for many self-hosters who want 20-second checks, MIT, and the larger integration list.</p></details>
+  <details class="faq-item"><summary>Can I self-host Pingory?</summary><p>Yes. The code is AGPL-3.0 on https://github.com/martincaoyi/pingory. Docker Compose and a Node.js plus PostgreSQL setup are documented on the site.</p></details>
+  <details class="faq-item"><summary>Is uptimekuma.co the official site?</summary><p>The official README warns that the top search result uptimekuma.co is not the project's official website and is not controlled by the maintainers. Prefer the GitHub repository and its installation guide.</p></details>
+
+  <p class="src">Sources: Uptime Kuma README and MIT LICENSE, https://github.com/louislam/uptime-kuma, checked on 2026-12-01. Pingory limits and prices from https://pingory.com/ and https://pingory.com/llms.txt, same date. Features and prices change; re-check both before you deploy or subscribe.</p>
+  <p class="src">Contact: martin@pingory.com</p>
+
+  <div class="cta">
+    <h2>Looking for a hosted uptime monitor?</h2>
+    <p>Create a free account and monitor 50 endpoints in about 30 seconds. No credit card required.</p>
+    <a class="btn btn-primary" href="/signup.html">Sign Up Free</a>
+  </div>
+</main>
+
+<footer class="site-footer">
+  <nav>
+    <a href="/compare/uptimerobot">vs UptimeRobot</a>
+    <a href="/compare/uptime-kuma">vs Uptime Kuma</a>
+    <a href="/compare/betterstack">vs Better Stack</a>
+    <a href="/compare/pingdom">vs Pingdom</a>
+    <a href="/terms.html">Terms</a>
+    <a href="/privacy.html">Privacy</a>
+    <a href="/refund.html">Refund</a>
+    <a href="/#plans">Pricing</a>
+    <a href="https://github.com/martincaoyi/pingory" target="_blank" rel="noopener">Source code (AGPL-3.0)</a>
+  </nav>
+  <p style="margin:0 0 8px;">Contact: <a href="mailto:martin@pingory.com">martin@pingory.com</a></p>
+  <p style="margin:0;">© 2026 Pingory. All rights reserved.</p>
+</footer>
+<script>
+(function(){
+  var tt=document.getElementById('themeToggle');
+  function sync(){ if(tt) tt.textContent=document.documentElement.dataset.theme==='dark'?'☀️':'🌙'; }
+  if(tt) tt.addEventListener('click',function(){ if(document.documentElement.dataset.theme==='dark') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme='dark'; sync(); });
+  sync();
+})();
+</script>
+<script src="/analytics.js"></script>
+</body>
+</html>

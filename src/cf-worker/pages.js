@@ -263,6 +263,13 @@ export function registerPageRoutes(app) {
   app.get('/ai-readability/', (c) => c.redirect('/ai-readability', 301));
   app.get('/ai-readability.html', (c) => c.redirect('/ai-readability', 301));
 
+  // Pingory vs Uptime Kuma（2026-12-01，英文单语静态页）。草稿只有英文，不进 CMP_PAGES
+  // 的 8 语流水线；别名与尾斜杠按其余对比页惯例 301 到规范 URL。
+  app.get('/vs/uptime-kuma', (c) => c.redirect('/compare/uptime-kuma', 301));
+  app.get('/compare-uptime-kuma.html', (c) => c.redirect('/compare/uptime-kuma', 301));
+  app.get('/compare/uptime-kuma', (c) => serveContentAsset(c, '/compare-uptime-kuma.html'));
+  app.get('/compare/uptime-kuma/', (c) => c.redirect('/compare/uptime-kuma', 301));
+
   // P1-5：法律页 / 认证页的无扩展名规范路由（.html 版保持 200，见 FLAT_PAGES 注释）
   for (const [path, asset] of Object.entries(FLAT_PAGES)) {
     app.get(path, (c) => serveContentAsset(c, asset));
@@ -278,13 +285,16 @@ export function registerPageRoutes(app) {
   // /index.html 的内链，直接 301 到 / 即可。
   app.get('/index.html', (c) => c.redirect('/', 301));
 
-  // P1-5：报告指出的两个"有需求但无页面"的路径。
-  // /pricing 落到首页方案区（该区已有 id="plans"，见 index.html）；
-  // /docs 无独立文档站，对外唯一文档是仓库 README，直接指过去而不是留 404。
+  // P1-5：/pricing 落到首页方案区（该区已有 id="plans"，见 index.html）。
+  // 2026-12-01：/docs 不再跳转 GitHub README，改为本站真实文档页；/about 为新增介绍页。
   app.get('/pricing', (c) => c.redirect('/#plans', 301));
   app.get('/pricing/', (c) => c.redirect('/#plans', 301));
-  app.get('/docs', (c) => c.redirect('https://github.com/martincaoyi/pingory#readme', 301));
-  app.get('/docs/', (c) => c.redirect('https://github.com/martincaoyi/pingory#readme', 301));
+  app.get('/docs', (c) => serveContentAsset(c, '/docs.html'));
+  app.get('/docs/', (c) => c.redirect('/docs', 301));
+  app.get('/docs.html', (c) => serveContentAsset(c, '/docs.html'));
+  app.get('/about', (c) => serveContentAsset(c, '/about.html'));
+  app.get('/about/', (c) => c.redirect('/about', 301));
+  app.get('/about.html', (c) => serveContentAsset(c, '/about.html'));
 }
 
 function hostnameSafe(c) {

@@ -78,6 +78,71 @@
             "priceSpecification": { "@type": "UnitPriceSpecification", "price": "6", "priceCurrency": "USD", "unitCode": "MON", "billingIncrement": 1 }
           }
         ]
+      },
+      {
+        "@type": "Person",
+        "@id": "https://pingory.com/#person",
+        "name": "Martin Cao",
+        "alternateName": "martincaoyi",
+        "url": "https://github.com/martincaoyi",
+        "sameAs": [
+          "https://github.com/martincaoyi",
+          "https://x.com/martincaoyi"
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://pingory.com/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is Pingory?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Pingory is an uptime monitoring service that continuously checks your websites, APIs, servers, and domains. It alerts you the moment something goes down, so you can respond before your users notice."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How do I create a monitor?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Sign up for free, click Add monitor, choose the type (HTTP, SSL, Ping, etc.), enter your URL or hostname, set the check interval, add alert channels (email, Slack, etc.), and save. It takes about 30 seconds."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Can I use my own domain for status pages?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Yes. The Pro plan includes custom domain support and white-label branding. You can point your domain to Pingory and SSL is handled automatically."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Do you offer a free trial?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "The Free plan gives you 50 monitors with 5-minute checks forever, with no credit card required. You can upgrade to Starter ($4/month) or Pro ($6/month) anytime for faster checks and more features."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What alert channels do you support?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Email alerts are included on all plans. Starter adds Slack, Telegram, and Webhook. Pro adds Discord, Microsoft Teams, and PagerDuty. You can configure multiple channels per monitor."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "How does multi-location monitoring work?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "Pingory supports multi-region checks through lightweight probe workers you deploy in any region (self-hosted), with majority-vote confirmation to reduce false positives — included from the Starter plan. The managed pingory.com service runs from a single region today."
+            }
+          }
+        ]
       }
     ]
   }
@@ -2413,6 +2478,7 @@ docker compose up -d</code></pre>
     <a href="/compare/uptimerobot" style="color:var(--accent,#34d399); text-decoration:none;" data-i18n="footer.compare">Compare</a>
     <a href="/compare/betterstack" style="color:var(--accent,#34d399); text-decoration:none;" data-i18n="footer.compareBs">vs Better Stack</a>
     <a href="/compare/pingdom" style="color:var(--accent,#34d399); text-decoration:none;" data-i18n="footer.comparePd">vs Pingdom</a>
+    <a href="/compare/uptime-kuma">vs Uptime Kuma</a>
     <a href="/llms-txt-checker" style="color:var(--accent,#34d399); text-decoration:none;" data-i18n="nav.llmsChecker">llms.txt Checker</a>
     <a href="/terms.html" style="color:var(--accent,#34d399); text-decoration:none;" data-i18n="footer.terms">Terms</a>
     <a href="/privacy.html" style="color:var(--accent,#34d399); text-decoration:none;" data-i18n="footer.privacy">Privacy</a>

@@ -404,6 +404,25 @@ app.get('/ai-readability', (req, res) => (req.path.endsWith('/')
   ? res.redirect(301, '/ai-readability')
   : sendContentFile(res, 'ai-readability.html')));
 
+// Pingory vs Uptime Kuma 对比页（2026-12-01，英文单语静态页，不走 cmpRender/i18n）。
+// 与其余三张对比页同款 chrome，但草稿只提供英文，故不注册 7 语变体（避免 404）。
+// .html 直链与 /vs/ 别名按其余对比页惯例 301 到规范 URL。
+app.get('/vs/uptime-kuma', (_req, res) => res.redirect(301, '/compare/uptime-kuma'));
+app.get('/compare-uptime-kuma.html', (_req, res) => res.redirect(301, '/compare/uptime-kuma'));
+app.get('/compare/uptime-kuma', (req, res) => (req.path.endsWith('/')
+  ? res.redirect(301, '/compare/uptime-kuma')
+  : sendContentFile(res, 'compare-uptime-kuma.html')));
+
+// 2026-12-01：/docs 不再跳转 GitHub README，改为本站真实文档页；/about 为新增介绍页。
+app.get('/docs', (req, res) => (req.path.endsWith('/')
+  ? res.redirect(301, '/docs')
+  : sendContentFile(res, 'docs.html')));
+app.get('/docs.html', (_req, res) => sendContentFile(res, 'docs.html'));
+app.get('/about', (req, res) => (req.path.endsWith('/')
+  ? res.redirect(301, '/about')
+  : sendContentFile(res, 'about.html')));
+app.get('/about.html', (_req, res) => sendContentFile(res, 'about.html'));
+
 // 状态页模板读取（按 mtime 失效缓存，与对比页 cmpRender 同一惯例）。
 // 2026-11-27：Express 侧此前直接 sendFile('status.html')，既无 canonical 也无 noindex，
 // 结果每个 /status/<slug> 与裸 /status.html 的 HTML 完全同文，自托管用户的搜索结果里
