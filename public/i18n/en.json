@@ -699,6 +699,7 @@
   "cmp.tbl.r16": "Mobile app",
   "cmp.tbl.r17": "Enterprise package",
   "cmp.v.r1.p": "$0 — 50 monitors, 5-minute checks",
+  "cmp.v.r1.u": "$0 — 50 monitors, 5-minute checks",
   "cmp.v.r2.p": "HTTP/HTTPS and keyword checks, email alerts, 7-day history",
   "cmp.v.r2.u": "HTTP, port, ping and keyword checks; 1 basic status page; 5 integrations; about 3 months of history. The feature-comparison table and official pricing.md say API, UDP, multi-location, slow-response, DNS, and SSL/domain expiry start at Solo. The Free marketing card is visually ambiguous in HTML; we follow the comparison table. Confirm in a free account if this matters to you.",
   "cmp.v.r3.u": "Yes (basic; 1 page)",

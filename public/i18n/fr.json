@@ -697,6 +697,7 @@
   "cmp.tbl.r16": "Application mobile",
   "cmp.tbl.r17": "Offre entreprise",
   "cmp.v.r1.p": "0 $ — 50 moniteurs, contrôles toutes les 5 minutes",
+  "cmp.v.r1.u": "0 $ — 50 moniteurs, contrôles toutes les 5 minutes",
   "cmp.v.r2.p": "Contrôles HTTP/HTTPS et par mot-clé, alertes e-mail",
   "cmp.v.r2.u": "Contrôles HTTP, port, ping et mot-clé ; 1 page de statut basique ; 5 intégrations ; environ 3 mois d'historique. Le tableau comparatif des fonctionnalités et le pricing.md officiel placent API, UDP, multi-région, réponse lente, DNS et expiration SSL/domaine à partir de Solo. La carte marketing du forfait gratuit est visuellement ambiguë dans le HTML ; nous suivons le tableau comparatif. Vérifiez-le dans un compte gratuit si cela compte pour vous.",
   "cmp.v.r3.u": "Oui (basique ; 1 page)",

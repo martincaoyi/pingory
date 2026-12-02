@@ -697,6 +697,7 @@
   "cmp.tbl.r16": "Mobile App",
   "cmp.tbl.r17": "Enterprise-Paket",
   "cmp.v.r1.p": "0 $ — 50 Monitore, 5-Minuten-Prüfungen",
+  "cmp.v.r1.u": "0 $ — 50 Monitore, 5-Minuten-Prüfungen",
   "cmp.v.r2.p": "HTTP/HTTPS- und Keyword-Prüfungen, E-Mail-Alarme",
   "cmp.v.r2.u": "HTTP-, Port-, Ping- und Keyword-Prüfungen; 1 einfache Statusseite; 5 Integrationen; etwa 3 Monate Verlauf. Die Funktionsvergleichstabelle und die offizielle pricing.md führen API, UDP, Multi-Region, langsame Antwort, DNS sowie SSL-/Domain-Ablauf ab Solo. Die Marketingkarte des Free-Tarifs ist im HTML visuell mehrdeutig; wir richten uns nach der Vergleichstabelle. Prüfe es in einem kostenlosen Konto, falls das für dich wichtig ist.",
   "cmp.v.r3.u": "Ja (einfach; 1 Seite)",

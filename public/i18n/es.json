@@ -697,6 +697,7 @@
   "cmp.tbl.r16": "App móvil",
   "cmp.tbl.r17": "Paquete empresarial",
   "cmp.v.r1.p": "$0 — 50 monitores, comprobaciones cada 5 minutos",
+  "cmp.v.r1.u": "$0 — 50 monitores, comprobaciones cada 5 minutos",
   "cmp.v.r2.p": "Comprobaciones HTTP/HTTPS y de palabra clave, alertas por email",
   "cmp.v.r2.u": "Comprobaciones HTTP, puerto, ping y palabra clave; 1 página de estado básica; 5 integraciones; unos 3 meses de historial. La tabla comparativa de funciones y el pricing.md oficial sitúan API, UDP, multirregión, respuesta lenta, DNS y caducidad de SSL/dominio a partir de Solo. La tarjeta de marketing del plan gratuito es visualmente ambigua en el HTML; nos guiamos por la tabla comparativa. Confírmalo en una cuenta gratuita si esto te importa.",
   "cmp.v.r3.u": "Sí (básica; 1 página)",
