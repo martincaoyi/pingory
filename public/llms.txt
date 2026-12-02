@@ -35,13 +35,13 @@ Pingory monitors URLs, ports, SSL certificates, domains, DNS records and cron jo
 
 ## Pricing & plans (last verified: December 2026)
 - **Free** — $0 forever: 50 monitors, 5-minute check interval, HTTP and keyword checks, email alerts. No credit card required.
-- **Starter** — $4/month (or $40/year, equal to $3.33/month): 100 monitors, 1-minute checks, all 9 check types, email + Slack / webhook / Telegram alerts, status pages and uptime statistics.
-- **Pro** — $6/month (or $60/year, equal to $5/month): unlimited monitors, 30-second checks when self-hosted (1-minute on the hosted service), all check types, all 7 alert channels, status pages and statistics.
+- **Starter** — $4/month (or $40/year, equal to $3.33/month): 100 monitors, 1-minute checks, nine check types (ping, SSL, domain, and DNS require self-hosting), email + Slack / webhook / Telegram alerts, status pages and uptime statistics.
+- **Pro** — $6/month (or $60/year, equal to $5/month): unlimited monitors, 30-second checks when self-hosted (1-minute on the hosted service), nine check types (ping, SSL, domain, and DNS require self-hosting), all 7 alert channels, status pages and statistics.
 - Unverified-email accounts are capped at 3 monitors until the address is verified.
 - Annual billing saves 2 months on every paid plan.
 
 ## Key facts
-- Monitor types (paid plans): HTTP/HTTPS status code, keyword content check, ping (ICMP), TCP port, SSL certificate, domain expiry (WHOIS), API monitor with header + JSON assertions, DNS record, heartbeat / cron dead-man switch. Free plan supports HTTP and keyword checks.
+- Monitor types (paid plans): HTTP/HTTPS status code, keyword content check, ping (ICMP), TCP port, SSL certificate, domain expiry (WHOIS), API monitor with header + JSON assertions, DNS record, heartbeat / cron dead-man switch. Ping, SSL, domain, and DNS require self-hosting. Free plan supports HTTP and keyword checks.
 - Alert channels: email, Slack, webhook, Telegram (Starter); Discord, Microsoft Teams, PagerDuty (Pro).
 - An HTTP monitor counts as "up" only for status codes 200-399; redirects are followed.
 - Hosted service runs checks from a single region; self-hosted deployments can run additional probe instances from other locations.
